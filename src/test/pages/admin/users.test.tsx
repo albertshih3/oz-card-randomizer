@@ -125,7 +125,7 @@ vi.mock("@/components/m3/snackbar", () => ({
   M3Snackbar: ({ message }: { message: string | null }) =>
     message ? <div role="status">{message}</div> : null,
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 vi.mock("@/components/m3/bottom-sheet", () => ({
   BottomSheet: ({
     children,
@@ -138,6 +138,7 @@ vi.mock("@/components/m3/bottom-sheet", () => ({
 
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminUsersPage from "@/pages/admin/users";
+import { exception } from "@/lib/gtag";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -219,7 +220,8 @@ describe("AdminUsersPage — OAK-59", () => {
     expect(vi.mocked(event)).toHaveBeenCalledWith("user_invited", {});
   });
 
-  it("error message appears inside modal on failed invite", async () => {
+  it("shows a plain-language error inside the modal and reports failed invites", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockInviteUser.mockRejectedValueOnce(
       new Error("That email is already invited"),
     );
@@ -232,18 +234,43 @@ describe("AdminUsersPage — OAK-59", () => {
     fireEvent.click(screen.getByRole("button", { name: /send invite/i }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "That email is already invited",
+        "The invitation could not be sent. Please try again.",
       ),
     );
+    expect(
+      screen.queryByText(/That email is already invited/),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId("modal")).toBeInTheDocument();
+    expect(exception).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("invite user"),
+        fatal: false,
+      }),
+    );
+    consoleSpy.mockRestore();
   });
 
-  it("shows inline error with retry button when load fails", async () => {
+  it("shows a plain-language inline error with retry and reports load failures", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockListUsers.mockRejectedValueOnce(new Error("Request failed (404)"));
     render(<AdminUsersPage />);
     await waitFor(() =>
-      expect(screen.getByText("Request failed (404)")).toBeInTheDocument(),
+      expect(
+        screen.getByText(
+          "There was a problem loading users. Please try again.",
+        ),
+      ).toBeInTheDocument(),
     );
+    expect(
+      screen.queryByText(/Request failed \(404\)/),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+    expect(exception).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("load users"),
+        fatal: false,
+      }),
+    );
+    consoleSpy.mockRestore();
   });
 });

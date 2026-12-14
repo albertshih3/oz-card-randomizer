@@ -13,6 +13,7 @@ import type { AdminUser } from "@/utils/admin-api";
 import { AccountPanel } from "@/components/admin/account-panel";
 import { UserPlus, X, Send } from "lucide-react";
 import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 
 function UserAvatar({ user }: { user: AdminUser }) {
   const initials =
@@ -103,7 +104,8 @@ export default function AdminUsersPage() {
       }
       setUsers(await listUsers(token));
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load users");
+      reportError(err, "load users");
+      setLoadError("There was a problem loading users. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -140,9 +142,8 @@ export default function AdminUsersPage() {
       setSnackbarMessage(`Invite sent to ${trimmed}`);
       fetchUsers();
     } catch (err) {
-      setInviteError(
-        err instanceof Error ? err.message : "Failed to send invitation",
-      );
+      reportError(err, "invite user");
+      setInviteError("The invitation could not be sent. Please try again.");
     } finally {
       setIsSending(false);
     }

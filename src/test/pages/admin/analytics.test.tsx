@@ -20,6 +20,7 @@ vi.mock("@/components/m3/linear-progress", () => ({
     <div data-testid="linear-progress" data-visible={visible} />
   ),
 }));
+vi.mock("@/lib/gtag", () => ({ exception: vi.fn() }));
 
 import {
   render,
@@ -29,6 +30,7 @@ import {
   within,
 } from "@testing-library/react";
 import AdminAnalyticsPage from "@/pages/admin/analytics";
+import { exception } from "@/lib/gtag";
 
 const mockSummary = {
   days: 30,
@@ -89,16 +91,31 @@ describe("AdminAnalyticsPage — OAK-95", () => {
     expect(screen.getAllByText("Exports").length).toBeGreaterThanOrEqual(1);
   });
 
-  it("shows inline error with Retry button when fetch fails", async () => {
+  it("shows plain-language error, hides skeletons, and logs technical detail on failure", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockGetAnalyticsSummary.mockRejectedValueOnce(
-      new Error("Analytics not configured"),
+      new Error("Analytics not configured: secret detail"),
     );
     render(<AdminAnalyticsPage />);
     await waitFor(() =>
-      expect(screen.getByText("Could not load analytics")).toBeInTheDocument(),
+      expect(
+        screen.getByText(
+          "There was a problem loading the dashboard. Please try again.",
+        ),
+      ).toBeInTheDocument(),
     );
-    expect(screen.getByText("Analytics not configured")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Analytics not configured/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryAllByTestId("skeleton")).toHaveLength(0);
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+    expect(exception).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("load analytics"),
+        fatal: false,
+      }),
+    );
+    consoleSpy.mockRestore();
   });
 
   it("Retry button re-calls getAnalyticsSummary", async () => {

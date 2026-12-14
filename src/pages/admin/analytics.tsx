@@ -4,6 +4,7 @@ import { M3Button } from "@/components/m3/button";
 import { Skeleton } from "@heroui/skeleton";
 import { LinearProgress } from "@/components/m3/linear-progress";
 import { getAnalyticsSummary, type AnalyticsSummary } from "@/utils/admin-api";
+import { reportError } from "@/lib/errors";
 
 const CHART_WIDTH = 800;
 const CHART_HEIGHT = 220;
@@ -413,8 +414,9 @@ export default function AdminAnalyticsPage() {
       const data = await getAnalyticsSummary(token, days);
       setSummary(data);
     } catch (err) {
+      reportError(err, "load analytics");
       setLoadError(
-        err instanceof Error ? err.message : "Failed to load analytics",
+        "There was a problem loading the dashboard. Please try again.",
       );
     } finally {
       setIsLoading(false);
@@ -526,19 +528,21 @@ export default function AdminAnalyticsPage() {
       )}
 
       {/* Metric cards grid */}
-      <div
-        data-tutorial-id="analytics-metrics"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
-      >
-        {metrics
-          ? metrics.map((m) => <MetricCard key={m.title} {...m} />)
-          : Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="rounded-3xl h-28" />
-            ))}
-      </div>
+      {!loadError && (
+        <div
+          data-tutorial-id="analytics-metrics"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
+        >
+          {metrics
+            ? metrics.map((m) => <MetricCard key={m.title} {...m} />)
+            : Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="rounded-3xl h-28" />
+              ))}
+        </div>
+      )}
 
       {/* Chart section */}
-      {summary && (
+      {summary && !loadError && (
         <div
           className="rounded-3xl p-6 shadow-elevation-1"
           style={{ background: "var(--md-sys-color-surface)" }}

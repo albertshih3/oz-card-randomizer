@@ -122,15 +122,22 @@ describe("AdminCategoriesPage — OAK-104", () => {
     expect(screen.getByText("africansavanna")).toBeInTheDocument();
   });
 
-  it("shows inline load error with Retry when getCategories rejects", async () => {
-    mockGetCategories.mockRejectedValueOnce(new Error("Network error"));
+  it("shows a plain-language load error with Retry when getCategories rejects", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockGetCategories.mockRejectedValueOnce(new Error("Network error 500"));
     render(<AdminCategoriesPage />);
     await waitFor(() =>
-      expect(screen.getByText("Network error")).toBeInTheDocument(),
+      expect(
+        screen.getByText(
+          "There was a problem loading categories. Please try again.",
+        ),
+      ).toBeInTheDocument(),
     );
+    expect(screen.queryByText(/Network error 500/)).not.toBeInTheDocument();
     const retryBtn = screen.getByRole("button", { name: /retry/i });
     await userEvent.click(retryBtn);
     await waitFor(() => expect(mockGetCategories).toHaveBeenCalledTimes(2));
+    consoleSpy.mockRestore();
   });
 
   it("opens CategoryEditSheet in create mode when Add Category button pressed", async () => {

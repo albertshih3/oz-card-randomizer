@@ -37,9 +37,7 @@ export default function AdminCategoriesPage() {
       setCategories(data);
     } catch (err) {
       reportError(err, "load categories");
-      setLoadError(
-        err instanceof Error ? err.message : "Failed to load categories",
-      );
+      setLoadError("There was a problem loading categories. Please try again.");
     } finally {
       setIsPending(false);
     }
