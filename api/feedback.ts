@@ -1,6 +1,11 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Resend } from "resend";
-import { clientAddress, isValidEmail, readJsonObject } from "./_http.js";
+import {
+  clientAddress,
+  isValidEmail,
+  noStore,
+  readJsonObject,
+} from "./_http.js";
 import { enforceRateLimit } from "./_rate-limit.js";
 
 const ALLOWED_TYPES = ["bug", "feature", "general", "other"] as const;
@@ -163,7 +168,7 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");

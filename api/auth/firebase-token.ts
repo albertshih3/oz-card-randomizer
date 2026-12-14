@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireApproved } from "../_auth.js";
 import { deploymentEnvironment } from "../_env.js";
 import { createCustomToken } from "../_firebase-admin.js";
+import { noStore } from "../_http.js";
 
 /**
  * How long a Firebase session may write after its approval was last confirmed.
@@ -15,7 +16,7 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");

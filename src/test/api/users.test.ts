@@ -192,6 +192,30 @@ describe("api/users handlers", () => {
     expect(mock.getBody()).toEqual({ success: true });
   });
 
+  it("marks error and success responses no-store from the start on invite", async () => {
+    const error = makeRes();
+    await inviteHandler(makeReq({ method: "GET" }), error.res);
+    expect(error.getStatusCode()).toBe(405);
+    expect(error.getHeaders()["Cache-Control"]).toBe("private, no-store");
+
+    mockVerifyToken.mockResolvedValueOnce({ sub: "user_123" });
+    mockCreateInvitation.mockResolvedValueOnce({});
+    const success = makeRes();
+    await inviteHandler(
+      makeReq({
+        method: "POST",
+        headers: {
+          authorization: "Bearer tok",
+          "content-type": "application/json",
+        },
+        body: { email: "new@zoo.org" },
+      }),
+      success.res,
+    );
+    expect(success.getStatusCode()).toBe(200);
+    expect(success.getHeaders()["Cache-Control"]).toBe("private, no-store");
+  });
+
   describe("POST /api/users/invite hardening", () => {
     const auth = {
       authorization: "Bearer tok",

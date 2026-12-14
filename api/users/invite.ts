@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireApproved, clerkClient } from "../_auth.js";
-import { isValidEmail, readJsonObject } from "../_http.js";
+import { isValidEmail, noStore, readJsonObject } from "../_http.js";
 import { enforceRateLimit } from "../_rate-limit.js";
 
 /** Invitations are short-lived: a stale one must not grant approval months later. */
@@ -10,7 +10,7 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");

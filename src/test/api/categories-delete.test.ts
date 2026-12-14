@@ -59,9 +59,16 @@ function makeReq(id: unknown, method = "POST"): VercelRequest {
 }
 
 function makeRes() {
-  const result = { status: 200, body: null as unknown };
+  const result = {
+    status: 200,
+    body: null as unknown,
+    headers: {} as Record<string, string>,
+  };
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      result.headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       result.status = code;
       return res;
@@ -106,6 +113,18 @@ describe("POST /api/categories/delete", () => {
     const { res } = makeRes();
     await handler(makeReq("disney"), res);
     expect(ops).toEqual([]);
+  });
+
+  it("marks error and success responses no-store from the start", async () => {
+    const error = makeRes();
+    await handler(makeReq("disney", "GET"), error.res);
+    expect(error.result.status).toBe(405);
+    expect(error.result.headers["Cache-Control"]).toBe("private, no-store");
+
+    const success = makeRes();
+    await handler(makeReq("disney"), success.res);
+    expect(success.result.status).toBe(200);
+    expect(success.result.headers["Cache-Control"]).toBe("private, no-store");
   });
 
   it.each(["spoonbill", "africansavanna"])(

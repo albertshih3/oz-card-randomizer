@@ -40,9 +40,16 @@ function makeReq(token?: string, method = "POST"): VercelRequest {
 }
 
 function makeRes() {
-  const state: { status: number; body: unknown } = { status: 200, body: null };
+  const state: {
+    status: number;
+    body: unknown;
+    headers: Record<string, string>;
+  } = { status: 200, body: null, headers: {} };
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      state.headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       state.status = code;
       return res;
@@ -219,6 +226,18 @@ describe("POST /api/auth/firebase-token", () => {
     const { res, state } = makeRes();
     await tokenHandler(makeReq("t"), res);
     expect(state.status).toBe(503);
+  });
+
+  it("marks error and success responses no-store from the start", async () => {
+    const error = makeRes();
+    await tokenHandler(makeReq("t", "GET"), error.res);
+    expect(error.state.status).toBe(405);
+    expect(error.state.headers["Cache-Control"]).toBe("private, no-store");
+
+    const success = makeRes();
+    await tokenHandler(makeReq("t"), success.res);
+    expect(success.state.status).toBe(200);
+    expect(success.state.headers["Cache-Control"]).toBe("private, no-store");
   });
 
   it.each([

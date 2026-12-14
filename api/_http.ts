@@ -3,6 +3,11 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+/** Marks a response as never cached, including error responses. */
+export function noStore(res: VercelResponse): void {
+  res.setHeader("Cache-Control", "private, no-store");
+}
+
 /**
  * Size of the body actually received, not the declared Content-Length. A
  * chunked request can omit that header, so the header check alone is not enough.

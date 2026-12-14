@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import type { User } from "@clerk/backend";
 import { requireApproved, clerkClient } from "../_auth.js";
+import { noStore } from "../_http.js";
 
 const PAGE_SIZE = 100;
 /** Far above the expected team size. Bounds the work a single request can do. */
@@ -10,7 +11,7 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");

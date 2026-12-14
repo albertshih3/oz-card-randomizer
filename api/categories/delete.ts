@@ -3,7 +3,7 @@ import { getFirestore, type DocumentReference } from "firebase-admin/firestore";
 import { requireApproved } from "../_auth.js";
 import { deploymentEnvironment } from "../_env.js";
 import { getFirebaseAdminApp } from "../_firebase-admin.js";
-import { readJsonObject } from "../_http.js";
+import { noStore, readJsonObject } from "../_http.js";
 
 /** Pack generation depends on these. Mirrors COLLECTION_IDS in src/constants. */
 const REQUIRED_CATEGORIES = new Set([
@@ -39,7 +39,7 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
