@@ -7,6 +7,7 @@ import {
 } from "@/utils/categories";
 import type { Category } from "@/utils/categories";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
+import { M3Button } from "@/components/m3/button";
 import { LinearProgress } from "@/components/m3/linear-progress";
 import { M3Snackbar } from "@/components/m3/snackbar";
 import { CategoryEditSheet } from "@/components/admin/category-edit-sheet";
@@ -122,17 +123,17 @@ export default function AdminCategoriesPage() {
             </span>
           )}
         </h1>
-        <button
-          onClick={openCreateSheet}
-          className="hidden lg:flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
-          style={{
-            background: "var(--md-sys-color-primary-container)",
-            color: "var(--md-sys-color-on-primary-container)",
-          }}
-        >
-          <Plus size={15} />
-          Add Category
-        </button>
+        <div className="hidden lg:block">
+          <M3Button
+            variant="tonal"
+            color="primary"
+            onPress={openCreateSheet}
+            className="min-h-11"
+            startContent={<Plus size={15} />}
+          >
+            Add Category
+          </M3Button>
+        </div>
       </div>
 
       {loadError && !isPending && (

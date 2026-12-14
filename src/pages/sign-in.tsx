@@ -73,14 +73,14 @@ function ErrorBanner({ message }: { message: string }) {
 
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-label-large mb-6 flex min-h-11 items-center gap-1"
-      style={{ color: "var(--md-sys-color-primary)" }}
+    <M3Button
+      variant="text"
+      color="primary"
+      onPress={onClick}
+      className="mb-6 min-h-11"
     >
       ← Back to Sign In
-    </button>
+    </M3Button>
   );
 }
 
@@ -470,14 +470,15 @@ export default function SignInPage() {
                   />
 
                   <div className="flex justify-end -mt-1">
-                    <button
-                      type="button"
-                      onClick={handleForgotPasswordClick}
-                      className="text-label-medium"
-                      style={{ color: "var(--md-sys-color-primary)" }}
+                    <M3Button
+                      variant="text"
+                      color="primary"
+                      size="sm"
+                      onPress={handleForgotPasswordClick}
+                      className="min-h-11"
                     >
                       Forgot password?
-                    </button>
+                    </M3Button>
                   </div>
 
                   <M3Button

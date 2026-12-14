@@ -183,17 +183,15 @@ export default function AdminUsersPage() {
             >
               Team{!isLoading && users.length > 0 && ` · ${users.length}`}
             </p>
-            <button
-              onClick={() => setInviteOpen(true)}
-              className="flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
-              style={{
-                background: "var(--md-sys-color-primary-container)",
-                color: "var(--md-sys-color-on-primary-container)",
-              }}
+            <M3Button
+              variant="tonal"
+              color="primary"
+              onPress={() => setInviteOpen(true)}
+              className="min-h-11"
+              startContent={<UserPlus size={15} />}
             >
-              <UserPlus size={15} />
               Invite
-            </button>
+            </M3Button>
           </div>
 
           <LinearProgress visible={isLoading} className="mb-2" />
@@ -207,12 +205,14 @@ export default function AdminUsersPage() {
               }}
             >
               <p className="text-body-medium">{loadError}</p>
-              <button
-                onClick={fetchUsers}
-                className="text-label-large hover:opacity-80 transition-opacity ml-4"
+              <M3Button
+                variant="text"
+                color="primary"
+                onPress={fetchUsers}
+                className="ml-4 min-h-11"
               >
                 Retry
-              </button>
+              </M3Button>
             </div>
           )}
 
@@ -327,9 +327,10 @@ export default function AdminUsersPage() {
                       Invite User
                     </span>
                     <button
+                      type="button"
                       onClick={() => setInviteOpen(false)}
                       aria-label="Close"
-                      className="p-1 rounded-full"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-1"
                       style={{
                         color: "var(--md-sys-color-on-surface-variant)",
                       }}
