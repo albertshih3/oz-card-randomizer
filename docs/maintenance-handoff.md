@@ -223,9 +223,11 @@ This pass supersedes the Batch D versions for Motion (15), Vercel CLI (69),
   and `npm audit --omit=dev` 2 (1 critical) → 0. Every remaining advisory is
   dev-only; none is reachable from the browser bundle or the deployed functions.
 - Verification after the upgrades: `npm run verify` (lint, three typechecks, 346
-  unit tests, build), `npm run test:e2e` (16) and `npm run test:rules` (29) all
-  pass, as do `npx vercel --version`, `npx vercel build --help` and
-  `npx firebase --version` with the `tar` override in place.
+  unit tests, build), `npm run test:e2e` (16) and `npm run test:rules` (29) pass.
+  `npx vercel --version` (69.1.0), `npx vercel build --help` and
+  `npx firebase --version` (15.39.0) only load each CLI and print a version or
+  help text; they do not exercise archive extraction or any other dev-tooling
+  code path.
 
 ### Remaining dev-only advisories
 
