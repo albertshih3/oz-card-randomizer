@@ -149,6 +149,22 @@ describe("requireApproved", () => {
       userId: "user_1",
     });
   });
+
+  it("rate limits each verified user id before the Clerk lookup", async () => {
+    mockVerifyToken.mockResolvedValueOnce({ sub: "user_x" });
+    const { res } = makeRes();
+    await requireApproved(makeReq("t"), res);
+    expect(mockRateLimit).toHaveBeenCalledWith(res, {
+      bucket: "require-approved",
+      key: "user_x",
+      limit: 60,
+      windowSeconds: 60,
+      whenUnavailable: "allow",
+    });
+    expect(mockRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
+      mockGetUser.mock.invocationCallOrder[0],
+    );
+  });
 });
 
 describe("POST /api/auth/firebase-token", () => {
