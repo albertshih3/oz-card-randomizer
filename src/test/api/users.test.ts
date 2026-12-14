@@ -231,7 +231,7 @@ describe("api/users handlers", () => {
       mockCreateInvitation.mockRejectedValueOnce({
         errors: [
           {
-            code: "duplicate_record",
+            code: "internal_error",
             message: "Identifier new@zoo.org already exists.",
           },
         ],
@@ -253,6 +253,34 @@ describe("api/users handlers", () => {
       const logged = spy.mock.calls.flat().join(" ");
       expect(logged).toContain("user_123");
       expect(logged).toContain("new@zoo.org");
+      spy.mockRestore();
+    });
+
+    it("maps a duplicate invitation to a specific friendly message", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockCreateInvitation.mockRejectedValueOnce({
+        errors: [
+          {
+            code: "duplicate_record",
+            message: "Identifier new@zoo.org already has a pending invitation.",
+          },
+        ],
+      });
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: "new@zoo.org" },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(409);
+      expect(mock.getBody()).toEqual({
+        error: "This email already has a pending invitation",
+      });
+      expect(JSON.stringify(mock.getBody())).not.toContain("Identifier");
       spy.mockRestore();
     });
 

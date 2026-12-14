@@ -71,10 +71,7 @@ function FeedbackForm({
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(
-          (data as { error?: string }).error ?? "Failed to send feedback.",
-        );
+        setError("Your feedback could not be sent. Please try again.");
         return;
       }
 

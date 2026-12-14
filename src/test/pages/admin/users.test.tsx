@@ -250,6 +250,26 @@ describe("AdminUsersPage — OAK-59", () => {
     consoleSpy.mockRestore();
   });
 
+  it("shows the friendly pending-invitation message from the API", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockInviteUser.mockRejectedValueOnce(
+      new Error("This email already has a pending invitation"),
+    );
+    render(<AdminUsersPage />);
+    await waitFor(() => expect(mockListUsers).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: /invite/i }));
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "pending@zoo.org" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send invite/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This email already has a pending invitation",
+      ),
+    );
+    consoleSpy.mockRestore();
+  });
+
   it("shows a plain-language inline error with retry and reports load failures", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockListUsers.mockRejectedValueOnce(new Error("Request failed (404)"));

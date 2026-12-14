@@ -143,7 +143,12 @@ export default function AdminUsersPage() {
       fetchUsers();
     } catch (err) {
       reportError(err, "invite user");
-      setInviteError("The invitation could not be sent. Please try again.");
+      setInviteError(
+        err instanceof Error &&
+          err.message === "This email already has a pending invitation"
+          ? err.message
+          : "The invitation could not be sent. Please try again.",
+      );
     } finally {
       setIsSending(false);
     }

@@ -102,7 +102,7 @@ describe("Category CRUD — OAK-57", () => {
     vi.unstubAllGlobals();
   });
 
-  it("deleteCategory — surfaces the server's reason", async () => {
+  it("deleteCategory — shows a plain-language message instead of raw server text", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -113,6 +113,9 @@ describe("Category CRUD — OAK-57", () => {
       ),
     );
     await expect(deleteCategory("disney", mockGetToken)).rejects.toThrow(
+      "This category still has cards. Move or delete them first.",
+    );
+    await expect(deleteCategory("disney", mockGetToken)).rejects.not.toThrow(
       "still has 3 cards",
     );
     vi.unstubAllGlobals();

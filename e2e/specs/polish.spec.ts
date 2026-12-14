@@ -31,6 +31,25 @@ test("Generate pack stays on one line on desktop", async ({ page }) => {
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
 });
 
+test("feedback failure hides raw server text", async ({ page }) => {
+  await page.route("**/api/feedback", (route) =>
+    route.fulfill({
+      status: 500,
+      json: { error: "Resend exploded: raw provider detail" },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Feedback" }).click();
+  await page
+    .getByPlaceholder("Tell me what's on your mind...")
+    .fill("The generator works great.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Your feedback could not be sent. Please try again.",
+  );
+  await expect(page.getByText(/Resend exploded/)).toHaveCount(0);
+});
+
 test("feedback message field is marked required", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Feedback" }).click();

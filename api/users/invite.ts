@@ -6,6 +6,20 @@ import { enforceRateLimit } from "../_rate-limit.js";
 /** Invitations are short-lived: a stale one must not grant approval months later. */
 const INVITATION_EXPIRY_DAYS = 14;
 
+function isDuplicateInvitationError(err: unknown): boolean {
+  if (err === null || typeof err !== "object" || !("errors" in err)) {
+    return false;
+  }
+  const errors = (err as { errors?: unknown }).errors;
+  if (!Array.isArray(errors)) return false;
+  return errors.some(
+    (entry) =>
+      entry !== null &&
+      typeof entry === "object" &&
+      (entry as { code?: unknown }).code === "duplicate_record",
+  );
+}
+
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
@@ -71,6 +85,12 @@ export default async function handler(
       `[POST /api/users/invite] inviter=${userId} invitee=${invitee}`,
       err,
     );
+    if (isDuplicateInvitationError(err)) {
+      res
+        .status(409)
+        .json({ error: "This email already has a pending invitation" });
+      return;
+    }
     res
       .status(500)
       .json({ error: "Failed to send invitation. Please try again." });
