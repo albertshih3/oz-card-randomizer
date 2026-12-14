@@ -346,6 +346,27 @@ Every GitHub Action in `.github/workflows/build-and-test.yml` is pinned to a ful
 commit SHA with a trailing version comment, and the build job runs
 `npm audit --omit=dev --audit-level=high` after `npm ci`.
 
+### CSP and transport headers
+
+`vercel.json` keeps `Content-Security-Policy-Report-Only` (still report-only, not
+enforcing). `script-src` no longer allows `'unsafe-inline'`; `index.html` contains
+no inline script (Vite emits an external module script). The report-only policy
+adds `https://*.analytics.google.com` and `https://clerk-telemetry.com` to
+`connect-src`, `https://*.analytics.google.com` to `img-src`, and
+`worker-src 'self' blob:` for Clerk's timer worker. `Strict-Transport-Security`
+(`max-age=63072000; includeSubDomains`) and
+`Cross-Origin-Opener-Policy: same-origin-allow-popups` (for Clerk OAuth popups)
+are now set explicitly.
+
+Verification: built the app with the e2e stub configuration
+(`e2e/vite.config.ts`), served the output with the `vercel.json` headers, and
+loaded `/`, `/about`, and `/changelog` in headless Chromium (clicking "Generate
+pack" on `/`). Zero `securitypolicyviolation` events and no console errors were
+recorded; the response carried the report-only CSP, HSTS, and COOP headers. If
+the dark-mode pre-paint inline theme script is merged into `index.html`, its
+sha256 hash must be added to `script-src` at merge; this tree does not contain
+it yet.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s
