@@ -1,4 +1,6 @@
 import React from "react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 // --- Auth state control ---
 let mockIsSignedIn = false;
@@ -132,6 +134,29 @@ beforeEach(() => {
   mockSetActive = vi.fn();
   mockNavigate.mockClear();
   vi.clearAllMocks();
+});
+
+describe("SignInPage styling", () => {
+  it("uses M3 type utilities instead of raw Tailwind type classes", () => {
+    const source = readFileSync(
+      resolve(process.cwd(), "src/pages/sign-in.tsx"),
+      "utf8",
+    );
+    expect(source).not.toMatch(
+      /\btext-(?:xs|sm|base|lg|xl|2xl|3xl)\b|\bfont-(?:bold|semibold|medium)\b/,
+    );
+  });
+
+  it("uses brand navy tokens for the sign-in light surface", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/styles/globals.css"),
+      "utf8",
+    );
+    const start = css.indexOf(".sign-in-light-surface");
+    const block = css.slice(start, css.indexOf("}", start));
+    expect(block).toContain("--md-sys-color-primary: #102f54");
+    expect(block).not.toContain("#6750a4");
+  });
 });
 
 describe("SignInPage — OAK-51", () => {

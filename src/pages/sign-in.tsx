@@ -59,7 +59,7 @@ function ErrorBanner({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="rounded-2xl px-4 py-3 text-sm mb-5 flex items-start gap-2"
+      className="rounded-2xl px-4 py-3 text-body-medium mb-5 flex items-start gap-2"
       style={{
         background: "var(--md-sys-color-error-container)",
         color: "var(--md-sys-color-on-error-container)",
@@ -76,7 +76,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="text-sm mb-6 flex items-center gap-1 font-medium"
+      className="text-label-large mb-6 flex min-h-11 items-center gap-1"
       style={{ color: "var(--md-sys-color-primary)" }}
     >
       ← Back to Sign In
@@ -168,7 +168,7 @@ function OtpInput({
           onFocus={() => setFocusedIndex(i)}
           onBlur={() => setFocusedIndex(null)}
           aria-label={`Digit ${i + 1}`}
-          className="w-11 h-14 text-center text-xl font-semibold rounded-xl border-2 outline-hidden transition-all duration-150"
+          className="w-11 h-14 text-center text-headline-small rounded-xl border-2 outline-hidden transition-all duration-150"
           style={{
             backgroundColor: "transparent",
             borderColor:
@@ -421,13 +421,13 @@ export default function SignInPage() {
                     className="h-14 w-auto mx-auto mb-4"
                   />
                   <h1
-                    className="text-2xl font-bold tracking-tight"
+                    className="text-headline-medium"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Admin Sign In
                   </h1>
                   <p
-                    className="text-sm mt-1"
+                    className="text-body-medium mt-1"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     Oakland Zoo Booster Pack Generator
@@ -481,7 +481,7 @@ export default function SignInPage() {
                     <button
                       type="button"
                       onClick={handleForgotPasswordClick}
-                      className="text-xs font-medium"
+                      className="text-label-medium"
                       style={{ color: "var(--md-sys-color-primary)" }}
                     >
                       Forgot password?
@@ -491,7 +491,7 @@ export default function SignInPage() {
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold mt-1"
+                    className="w-full mt-1"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -509,7 +509,7 @@ export default function SignInPage() {
                     }}
                   />
                   <span
-                    className="text-xs"
+                    className="text-label-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     or
@@ -536,7 +536,7 @@ export default function SignInPage() {
                 {/* Updated hint: email code requires an actual email, not a username */}
                 {!email && (
                   <p
-                    className="text-center text-xs mt-2"
+                    className="text-center text-label-medium mt-2"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     Enter your email or username above first
@@ -551,17 +551,17 @@ export default function SignInPage() {
                 <BackButton onClick={handleBackToSignIn} />
                 <div className="mb-6">
                   <h1
-                    className="text-xl font-bold mb-1"
+                    className="text-headline-small mb-1"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Check your email
                   </h1>
                   <p
-                    className="text-sm"
+                    className="text-body-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     We sent a sign-in code to{" "}
-                    <strong className="font-medium">{email}</strong>.
+                    <strong className="text-label-large">{email}</strong>.
                   </p>
                 </div>
                 {state.view === "email-code-error" && (
@@ -575,7 +575,7 @@ export default function SignInPage() {
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold"
+                    className="w-full"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -592,13 +592,13 @@ export default function SignInPage() {
                 <BackButton onClick={handleBackToSignIn} />
                 <div className="mb-6">
                   <h1
-                    className="text-xl font-bold mb-1"
+                    className="text-headline-small mb-1"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Reset password
                   </h1>
                   <p
-                    className="text-sm"
+                    className="text-body-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     Enter your email and we&apos;ll send you a reset code.
@@ -624,7 +624,7 @@ export default function SignInPage() {
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold"
+                    className="w-full"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -641,13 +641,13 @@ export default function SignInPage() {
                 <BackButton onClick={handleBackToSignIn} />
                 <div className="mb-6">
                   <h1
-                    className="text-xl font-bold mb-1"
+                    className="text-headline-small mb-1"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Enter reset code
                   </h1>
                   <p
-                    className="text-sm"
+                    className="text-body-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     A reset code was sent to {forgotEmail}.
@@ -700,7 +700,7 @@ export default function SignInPage() {
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold"
+                    className="w-full"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -721,16 +721,16 @@ export default function SignInPage() {
                     color: "var(--md-sys-color-on-primary)",
                   }}
                 >
-                  <span className="text-2xl">✓</span>
+                  <span className="text-headline-medium">✓</span>
                 </div>
                 <h1
-                  className="text-xl font-bold mb-2"
+                  className="text-headline-small mb-2"
                   style={{ color: "var(--md-sys-color-on-surface)" }}
                 >
                   Password updated
                 </h1>
                 <p
-                  className="text-sm"
+                  className="text-body-medium"
                   style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                 >
                   Redirecting you to admin…
