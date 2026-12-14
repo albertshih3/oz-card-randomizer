@@ -63,22 +63,7 @@ vi.mock("@heroui/switch", () => ({
     />
   ),
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    ...props
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    startContent?: React.ReactNode;
-    [key: string]: unknown;
-  }) => (
-    <button onClick={onPress} {...props}>
-      {children}
-    </button>
-  ),
-}));
+
 vi.mock("@/components/m3/linear-progress", () => ({
   LinearProgress: () => <div data-testid="linear-progress" />,
 }));

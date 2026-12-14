@@ -64,16 +64,6 @@ vi.mock("@heroui/link", () => ({
   link: () => "",
 }));
 
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-  }) => <button onClick={onPress}>{children}</button>,
-}));
-
 vi.mock("@heroui/theme", () => ({
   link: () => "",
 }));

@@ -1,5 +1,3 @@
-import React from "react";
-
 const { mockGetToken, mockGetAnalyticsSummary } = vi.hoisted(() => ({
   mockGetToken: vi.fn(),
   mockGetAnalyticsSummary: vi.fn(),
@@ -11,15 +9,7 @@ vi.mock("@clerk/react", () => ({
 vi.mock("@/utils/admin-api", () => ({
   getAnalyticsSummary: mockGetAnalyticsSummary,
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-  }) => <button onClick={onPress}>{children}</button>,
-}));
+
 vi.mock("@heroui/skeleton", () => ({
   Skeleton: ({ className }: { className?: string }) => (
     <div className={`skeleton ${className ?? ""}`} data-testid="skeleton" />

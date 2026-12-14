@@ -75,25 +75,7 @@ vi.mock("@heroui/modal", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    isLoading,
-    startContent,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    isLoading?: boolean;
-    startContent?: React.ReactNode;
-    [key: string]: unknown;
-  }) => (
-    <button onClick={onPress} disabled={isLoading}>
-      {startContent}
-      {isLoading ? "Loading..." : children}
-    </button>
-  ),
-}));
+
 vi.mock("@heroui/input", () => ({
   Input: ({
     label,

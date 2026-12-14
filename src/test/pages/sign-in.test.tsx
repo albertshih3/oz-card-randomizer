@@ -33,33 +33,6 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
 }));
 
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    type,
-    isLoading,
-    isDisabled,
-    startContent: _startContent,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    type?: string;
-    isLoading?: boolean;
-    isDisabled?: boolean;
-    startContent?: React.ReactNode;
-  }) => (
-    <button
-      type={(type as "submit" | "button" | "reset") ?? "button"}
-      onClick={onPress}
-      disabled={isDisabled}
-      aria-busy={isLoading}
-    >
-      {isLoading ? "Loading..." : children}
-    </button>
-  ),
-}));
-
 vi.mock("@heroui/input", () => ({
   Input: ({
     label,
