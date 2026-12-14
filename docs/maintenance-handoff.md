@@ -339,11 +339,12 @@ in a browser or shared cache. Analytics previously used `private, max-age=300`.
 
 ### Email validation
 
-`isValidEmail` restricts the local part to characters that cannot appear in a
-header list or a second recipient, and restricts the domain to `[A-Za-z0-9-]`
-labels separated by dots with an alphabetic TLD, rejecting quotes, angle
-brackets, commas, semicolons, whitespace, empty labels, and domain punctuation.
-It guards the feedback Reply-To and Clerk invitation addresses.
+`isValidEmail` allows RFC 5322 atext in the local part (letters, digits,
+`!#$%&'*+/=?^_\`{|}~-`, and apostrophes) with dots only between atoms, and
+restricts the domain to `[A-Za-z0-9-]` labels separated by dots with an
+alphabetic TLD. It still rejects quotes, angle brackets, commas, semicolons,
+whitespace, empty labels, leading/trailing/consecutive dots, and domain
+punctuation. It guards the feedback Reply-To and Clerk invitation addresses.
 
 ### CI supply chain
 

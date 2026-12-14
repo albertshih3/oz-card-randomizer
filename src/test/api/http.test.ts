@@ -47,6 +47,7 @@ describe("isValidEmail", () => {
     "staff+test@oaklandzoo.org",
     "first.last@sub.example.co",
     "user_name%tag-1@example.com",
+    "o'brien@example.com",
     "USER@EXAMPLE.COM",
   ])("accepts %s", (email) => {
     expect(isValidEmail(email)).toBe(true);
@@ -59,6 +60,9 @@ describe("isValidEmail", () => {
     ["a>b@example.com", "an angle bracket in the local part"],
     ["a,b@example.com", "a comma in the local part"],
     ["a;b@example.com", "a semicolon in the local part"],
+    [".leading@example.com", "a leading dot in the local part"],
+    ["trailing.@example.com", "a trailing dot in the local part"],
+    ["double..dot@example.com", "consecutive dots in the local part"],
     ["user name@example.com", "a space in the local part"],
     [" user@example.com", "leading whitespace"],
     ["user@example.com ", "trailing whitespace"],
