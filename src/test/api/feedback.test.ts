@@ -206,7 +206,7 @@ describe("POST /api/feedback hardening", () => {
     expect(mock.getStatusCode()).toBe(413);
   });
 
-  it("rejects an oversized chunked body with no Content-Length", async () => {
+  it("rejects an oversized body with no Content-Length header", async () => {
     const mock = await post({
       headers: { "content-type": "application/json" },
       body: { ...valid, message: "x".repeat(20_000) },
