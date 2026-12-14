@@ -186,10 +186,34 @@ describe("environment scoping", () => {
       updateDoc(doc(preview(), "disney", "card1"), { active: false }),
     );
     await assertFails(deleteDoc(doc(preview(), "disney", "card1")));
+    await assertFails(
+      setDoc(doc(preview(), "categories", "newset"), {
+        name: "newset",
+        displayName: "New",
+        isWildcardEligible: false,
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(preview(), "categories", "disney"), {
+        isWildcardEligible: false,
+      }),
+    );
   });
 
   it("denies a write when the env claim is missing", async () => {
     await assertFails(addDoc(collection(noEnv(), "disney"), CARD));
+    await assertFails(
+      setDoc(doc(noEnv(), "categories", "newset"), {
+        name: "newset",
+        displayName: "New",
+        isWildcardEligible: false,
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(noEnv(), "categories", "disney"), {
+        isWildcardEligible: false,
+      }),
+    );
   });
 });
 
