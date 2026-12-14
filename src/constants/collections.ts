@@ -53,49 +53,128 @@ export interface CollectionColorPair {
   dark: { background: string; foreground: string };
 }
 
-// Colors are defined only for the six collections that appear in badge UI.
-// arcas, newnaturefoundation, disney, and spoonbill intentionally use the
-// fallback color ("bg-primary/10 text-primary") defined in collection-badge.tsx.
-// Every pair meets WCAG AA (>= 4.5:1); see the contrast test in
-// src/test/constants/collections.test.ts before changing a value.
-export const COLLECTION_COLOR_PAIRS: Record<string, CollectionColorPair> = {
+// Actual Tailwind CSS 4 palette values (node_modules/tailwindcss/theme.css).
+export const TAILWIND_COLOR_VALUES: Record<string, string> = {
+  "teal-700": "oklch(51.1% 0.096 186.391)",
+  "orange-700": "oklch(55.3% 0.195 38.402)",
+  "orange-800": "oklch(47% 0.157 37.304)",
+  "purple-300": "oklch(82.7% 0.119 306.383)",
+  "purple-900": "oklch(38.1% 0.176 304.987)",
+  "lime-400": "oklch(84.1% 0.238 128.85)",
+  "yellow-500": "oklch(79.5% 0.184 86.047)",
+  white: "#ffffff",
+  black: "#000000",
+};
+
+// Literal class names so Tailwind's scanner generates every token used below.
+const BG_CLASSES: Record<string, string> = {
+  "teal-700": "bg-teal-700",
+  "orange-700": "bg-orange-700",
+  "orange-800": "bg-orange-800",
+  "purple-300": "bg-purple-300",
+  "lime-400": "bg-lime-400",
+  "yellow-500": "bg-yellow-500",
+};
+const DARK_BG_CLASSES: Record<string, string> = {
+  "teal-700": "dark:bg-teal-700",
+  "orange-700": "dark:bg-orange-700",
+  "orange-800": "dark:bg-orange-800",
+  "purple-300": "dark:bg-purple-300",
+  "lime-400": "dark:bg-lime-400",
+  "yellow-500": "dark:bg-yellow-500",
+};
+const FG_CLASSES: Record<string, string> = {
+  white: "text-white",
+  black: "text-black",
+  "purple-900": "text-purple-900",
+};
+const DARK_FG_CLASSES: Record<string, string> = {
+  white: "dark:text-white",
+  black: "dark:text-black",
+  "purple-900": "dark:text-purple-900",
+};
+
+interface ColorTokenPair {
+  light: { background: string; foreground: string };
+  dark: { background: string; foreground: string };
+}
+
+// Single source for badge colours: Tailwind classes and contrast values are
+// both derived from these token pairs. arcas, newnaturefoundation, disney, and
+// spoonbill intentionally use the fallback color ("bg-primary/10 text-primary")
+// defined in collection-badge.tsx. Every pair meets WCAG AA (>= 4.5:1); see
+// src/test/constants/collections.test.tsx before changing a value.
+const COLLECTION_COLOR_TOKENS: Record<string, ColorTokenPair> = {
   [COLLECTION_IDS.CHILDRENS_ZOO]: {
-    light: { background: "#0f766e", foreground: "#ffffff" }, // teal-700
-    dark: { background: "#115e59", foreground: "#ffffff" }, // teal-800
+    light: { background: "teal-700", foreground: "white" },
+    dark: { background: "teal-700", foreground: "white" },
   },
   [COLLECTION_IDS.TROPICAL_RAINFOREST]: {
-    light: { background: "#d8b4fe", foreground: "#581c87" }, // purple-300 / purple-900
-    dark: { background: "#e9d5ff", foreground: "#581c87" }, // purple-200 / purple-900
+    light: { background: "purple-300", foreground: "purple-900" },
+    dark: { background: "purple-300", foreground: "purple-900" },
   },
   [COLLECTION_IDS.BOO_AT_THE_ZOO]: {
-    light: { background: "#c2410c", foreground: "#ffffff" }, // orange-700
-    dark: { background: "#9a3412", foreground: "#ffffff" }, // orange-800
+    light: { background: "orange-700", foreground: "white" },
+    dark: { background: "orange-700", foreground: "white" },
   },
   [COLLECTION_IDS.CALIFORNIA_TRAIL]: {
-    light: { background: "#9a3412", foreground: "#ffffff" }, // orange-800
-    dark: { background: "#7c2d12", foreground: "#ffffff" }, // orange-900
+    light: { background: "orange-800", foreground: "white" },
+    dark: { background: "orange-700", foreground: "white" },
   },
   [COLLECTION_IDS.AFRICAN_SAVANNA]: {
-    light: { background: "#a3e635", foreground: "#000000" }, // lime-400
-    dark: { background: "#bef264", foreground: "#000000" }, // lime-300
+    light: { background: "lime-400", foreground: "black" },
+    dark: { background: "lime-400", foreground: "black" },
   },
   [COLLECTION_IDS.SPECIAL_EDITION]: {
-    light: { background: "#eab308", foreground: "#000000" }, // yellow-500
-    dark: { background: "#facc15", foreground: "#000000" }, // yellow-400
+    light: { background: "yellow-500", foreground: "black" },
+    dark: { background: "yellow-500", foreground: "black" },
   },
 };
 
-export const COLLECTION_COLORS: Record<string, string> = {
-  [COLLECTION_IDS.CHILDRENS_ZOO]:
-    "bg-teal-700 text-white dark:bg-teal-800 dark:text-white",
-  [COLLECTION_IDS.TROPICAL_RAINFOREST]:
-    "bg-purple-300 text-purple-900 dark:bg-purple-200 dark:text-purple-900",
-  [COLLECTION_IDS.BOO_AT_THE_ZOO]:
-    "bg-orange-700 text-white dark:bg-orange-800 dark:text-white",
-  [COLLECTION_IDS.CALIFORNIA_TRAIL]:
-    "bg-orange-800 text-white dark:bg-orange-900 dark:text-white",
-  [COLLECTION_IDS.AFRICAN_SAVANNA]:
-    "bg-lime-400 text-black dark:bg-lime-300 dark:text-black",
-  [COLLECTION_IDS.SPECIAL_EDITION]:
-    "bg-yellow-500 text-black dark:bg-yellow-400 dark:text-black",
+const colorValue = (token: string): string => {
+  const value = TAILWIND_COLOR_VALUES[token];
+  if (!value) throw new Error(`Unknown Tailwind colour token "${token}"`);
+  return value;
 };
+
+export const COLLECTION_COLOR_PAIRS: Record<string, CollectionColorPair> =
+  Object.fromEntries(
+    Object.entries(COLLECTION_COLOR_TOKENS).map(([id, pair]) => [
+      id,
+      {
+        light: {
+          background: colorValue(pair.light.background),
+          foreground: colorValue(pair.light.foreground),
+        },
+        dark: {
+          background: colorValue(pair.dark.background),
+          foreground: colorValue(pair.dark.foreground),
+        },
+      },
+    ]),
+  );
+
+const classesFor = (pair: ColorTokenPair): string => {
+  const base = `${BG_CLASSES[pair.light.background]} ${FG_CLASSES[pair.light.foreground]}`;
+  if (
+    pair.light.background === pair.dark.background &&
+    pair.light.foreground === pair.dark.foreground
+  ) {
+    return base;
+  }
+  const parts = [base];
+  if (pair.dark.background !== pair.light.background) {
+    parts.push(DARK_BG_CLASSES[pair.dark.background]);
+  }
+  if (pair.dark.foreground !== pair.light.foreground) {
+    parts.push(DARK_FG_CLASSES[pair.dark.foreground]);
+  }
+  return parts.join(" ");
+};
+
+export const COLLECTION_COLORS: Record<string, string> = Object.fromEntries(
+  Object.entries(COLLECTION_COLOR_TOKENS).map(([id, pair]) => [
+    id,
+    classesFor(pair),
+  ]),
+);
