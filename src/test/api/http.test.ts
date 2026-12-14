@@ -1,6 +1,6 @@
 import type { VercelRequest } from "@vercel/node";
 
-import { clientAddress } from "../../../api/_http";
+import { clientAddress, isValidEmail } from "../../../api/_http";
 
 function makeReq(headers: Record<string, string>): VercelRequest {
   return { headers } as unknown as VercelRequest;
@@ -36,5 +36,36 @@ describe("clientAddress", () => {
         }),
       ),
     ).toBe("2001:db8:0:0::/64");
+  });
+});
+
+describe("isValidEmail", () => {
+  it.each([
+    "staff@oaklandzoo.org",
+    "staff+test@oaklandzoo.org",
+    "first.last@sub.example.co",
+    "user_name%tag-1@example.com",
+    "USER@EXAMPLE.COM",
+  ])("accepts %s", (email) => {
+    expect(isValidEmail(email)).toBe(true);
+  });
+
+  it.each([
+    ['"quoted"@example.com', "quotes in the local part"],
+    ['user"name@example.com', "a quote in the local part"],
+    ["a<b@example.com", "an angle bracket in the local part"],
+    ["a>b@example.com", "an angle bracket in the local part"],
+    ["a,b@example.com", "a comma in the local part"],
+    ["a;b@example.com", "a semicolon in the local part"],
+    ["user name@example.com", "a space in the local part"],
+    [" user@example.com", "leading whitespace"],
+    ["user@example.com ", "trailing whitespace"],
+    ["user\t@example.com", "a tab"],
+    ["user@example", "a domain without a dot"],
+    ["@example.com", "an empty local part"],
+    ["user@", "an empty domain"],
+    [`${"a".repeat(250)}@example.com`, "a total length above 254"],
+  ])("rejects %s (%s)", (email) => {
+    expect(isValidEmail(email)).toBe(false);
   });
 });

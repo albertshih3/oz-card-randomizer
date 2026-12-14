@@ -330,6 +330,12 @@ Every API handler now sets `Cache-Control: private, no-store` as its first actio
 so 405/401/403/429/5xx responses and the admin analytics summary are never stored
 in a browser or shared cache. Analytics previously used `private, max-age=300`.
 
+### Email validation
+
+`isValidEmail` restricts the local part to `[A-Za-z0-9._%+-]`, rejecting quotes,
+angle brackets, commas, semicolons, and whitespace that the previous pattern let
+through. It guards the feedback Reply-To and Clerk invitation addresses.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s
