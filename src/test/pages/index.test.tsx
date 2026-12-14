@@ -74,6 +74,7 @@ vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 
 import IndexPage from "@/pages/index";
 import { getCategories } from "@/utils/categories";
+import { exception } from "@/lib/gtag";
 
 describe("IndexPage", () => {
   beforeEach(() => {
@@ -284,5 +285,9 @@ describe("IndexPage", () => {
     expect(
       screen.getByRole("button", { name: /generate pack/i }),
     ).toBeDisabled();
+    expect(exception).toHaveBeenCalledWith({
+      description: "load catalog: Error: offline",
+      fatal: false,
+    });
   });
 });

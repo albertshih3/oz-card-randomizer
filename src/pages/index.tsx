@@ -12,7 +12,8 @@ import {
 import { Input } from "@heroui/input";
 import { Skeleton } from "@heroui/skeleton";
 import { toast } from "sonner";
-import { event, exception } from "@/lib/gtag";
+import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 import { getCategories, categoriesToLegacyFormat } from "@/utils/categories";
 import { readCollections } from "@/utils/cards";
 import {
@@ -129,11 +130,7 @@ export default function IndexPage() {
         setCardsData(data);
         setLoading(false);
       } catch (err) {
-        console.error("Error fetching data:", err);
-        exception({
-          description: "Failed to load card data",
-          fatal: false,
-        });
+        reportError(err, "load catalog");
         setError("Failed to load card data. Please try again later.");
         setLoading(false);
       }
@@ -166,8 +163,7 @@ export default function IndexPage() {
     try {
       await exportToExcel(packs);
     } catch (err) {
-      console.error("Error exporting packs:", err);
-      exception({ description: "Failed to export packs", fatal: false });
+      reportError(err, "export packs");
       // Keep these packs so Retry exports the same set rather than new ones.
       setUnexportedPacks(packs);
       setExportError(

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { event, timing, exception } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 import { PACK_HISTORY_LIMIT } from "@/constants/generation";
 import {
   drawPack,
@@ -71,11 +72,7 @@ export function useBoosterPackGeneration(
 
       return newPacks;
     } catch (err) {
-      console.error("Error generating packs:", err);
-      exception({
-        description: "Failed to generate booster packs",
-        fatal: false,
-      });
+      reportError(err, "generate packs");
       return [];
     }
   };
