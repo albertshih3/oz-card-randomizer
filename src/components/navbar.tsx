@@ -22,6 +22,11 @@ import { FeedbackDialog } from "@/components/feedback-dialog";
 import { event } from "@/lib/gtag";
 import { useTheme } from "@/hooks/use-theme";
 
+const NAV_LINK_CLASS = clsx(
+  linkStyles({ color: "foreground" }),
+  "navbar-link text-label-large text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:text-[var(--md-sys-color-primary)] data-[active=true]:text-[var(--md-sys-color-primary)]",
+);
+
 export const Navbar = () => {
   const navigate = useNavigate();
   const { user } = useUser();
@@ -73,10 +78,7 @@ export const Navbar = () => {
             {siteConfig.navItems.map((item) => (
               <NavbarItem key={item.href}>
                 <Link
-                  className={clsx(
-                    linkStyles({ color: "foreground" }),
-                    "text-label-large text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:text-[var(--md-sys-color-primary)] data-[active=true]:text-[var(--md-sys-color-primary)]",
-                  )}
+                  className={NAV_LINK_CLASS}
                   color="foreground"
                   href={item.href}
                   onPress={() => handleNavClick(item.label)}
@@ -88,10 +90,7 @@ export const Navbar = () => {
             {canAdminister && (
               <NavbarItem>
                 <Link
-                  className={clsx(
-                    linkStyles({ color: "foreground" }),
-                    "text-label-large text-[var(--md-sys-color-on-surface-variant)] transition-colors hover:text-[var(--md-sys-color-primary)] data-[active=true]:text-[var(--md-sys-color-primary)]",
-                  )}
+                  className={NAV_LINK_CLASS}
                   color="foreground"
                   href="/admin"
                   onPress={() => handleNavClick("Admin")}

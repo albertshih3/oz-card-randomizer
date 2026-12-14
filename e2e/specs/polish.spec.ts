@@ -1,0 +1,27 @@
+import { expect, test } from "@playwright/test";
+
+test("About links are underlined by default", async ({ page }) => {
+  await page.goto("/about");
+  const links = page.locator(
+    'a[href^="mailto:"], a[href="https://ozboosterpacks.albertshih.org/"]',
+  );
+  await expect(links.first()).toBeVisible();
+  const count = await links.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) {
+    await expect(links.nth(i)).toHaveCSS("text-decoration-line", "underline");
+  }
+});
+
+test("navbar links show a solid 2px primary focus ring", async ({ page }) => {
+  await page.goto("/about");
+  const link = page.getByRole("link", { name: "Usage", exact: true }).first();
+  await expect(link).toBeVisible();
+  await link.focus();
+  // Trigger keyboard focus-visible state if programmatic focus did not.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(link).toHaveCSS("outline-width", "2px");
+  await expect(link).toHaveCSS("outline-style", "solid");
+  await expect(link).toHaveCSS("outline-color", "rgb(16, 47, 84)");
+});

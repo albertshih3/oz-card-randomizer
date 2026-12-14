@@ -111,7 +111,7 @@ export default function DocsPage() {
                           Visit{" "}
                           <a
                             href="https://ozboosterpacks.albertshih.org/"
-                            className="hover:underline font-medium"
+                            className="underline underline-offset-2 font-medium"
                             style={{ color: "var(--md-sys-color-primary)" }}
                           >
                             ozboosterpacks.albertshih.org
@@ -330,7 +330,7 @@ export default function DocsPage() {
                 screen. You will need to log in. Email{" "}
                 <a
                   href="mailto:ashih@oaklandzoo.org"
-                  className="hover:underline"
+                  className="underline underline-offset-2"
                   style={{ color: "var(--md-sys-color-primary)" }}
                 >
                   ashih@oaklandzoo.org
@@ -488,7 +488,7 @@ export default function DocsPage() {
                     </span>
                     <a
                       href={`mailto:${contact.email}`}
-                      className="text-body-medium hover:underline"
+                      className="text-body-medium underline underline-offset-2"
                       style={{ color: "var(--md-sys-color-primary)" }}
                     >
                       {contact.email}

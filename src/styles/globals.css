@@ -161,6 +161,12 @@
    so the token cascade must be locked to light values.
    Covers: M3 tokens (--md-sys-color-*), shadcn tokens (--foreground etc.),
    and HeroUI tokens (via data-theme="light" on the element). */
+.navbar-link:focus-visible,
+.navbar-link[data-focus-visible="true"] {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
 .sign-in-background {
   background-image: url("/flower_background.jpg");
   background-image: image-set(
