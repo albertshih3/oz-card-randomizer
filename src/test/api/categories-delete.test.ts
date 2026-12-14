@@ -48,7 +48,8 @@ vi.mock("firebase-admin/firestore", () => ({
 }));
 
 import { requireApproved } from "../../../api/_auth";
-import handler from "../../../api/categories/delete";
+import handler, { REQUIRED_CATEGORIES } from "../../../api/categories/delete";
+import { REQUIRED_COLLECTION_IDS } from "../../constants/collections";
 
 function makeReq(id: unknown, method = "POST"): VercelRequest {
   return {
@@ -184,6 +185,12 @@ describe("POST /api/categories/delete", () => {
       "count",
       "mark:false:categories/disney",
     ]);
+  });
+
+  it("keeps the server required-category list in sync with the client", () => {
+    expect([...REQUIRED_CATEGORIES].sort()).toEqual(
+      [...REQUIRED_COLLECTION_IDS].sort(),
+    );
   });
 
   it("covers legacy auto-id duplicates of the same category", async () => {

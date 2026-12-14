@@ -5,8 +5,8 @@ import { deploymentEnvironment } from "../_env.js";
 import { getFirebaseAdminApp } from "../_firebase-admin.js";
 import { noStore, readJsonObject } from "../_http.js";
 
-/** Pack generation depends on these. Mirrors COLLECTION_IDS in src/constants. */
-const REQUIRED_CATEGORIES = new Set([
+/** Pack generation depends on these. Synced with REQUIRED_COLLECTION_IDS by test. */
+export const REQUIRED_CATEGORIES: ReadonlySet<string> = new Set([
   "tropicalrainforest",
   "childrenszoo",
   "californiatrail",
