@@ -49,7 +49,11 @@ export const Navbar = () => {
         height="4.75rem"
         className="border-b border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)]/95 backdrop-blur"
       >
-        <NavbarContent className="basis-1/5 sm:basis-full" justify="start">
+        <NavbarContent
+          as="div"
+          className="basis-1/5 sm:basis-full"
+          justify="start"
+        >
           <NavbarBrand className="gap-3 max-w-fit">
             <Link
               className="flex items-center justify-start gap-3"
@@ -63,7 +67,7 @@ export const Navbar = () => {
               />
             </Link>
           </NavbarBrand>
-          <div className="ml-8 hidden justify-start gap-5 md:flex">
+          <ul className="ml-8 hidden justify-start gap-5 md:flex">
             {siteConfig.navItems.map((item) => (
               <NavbarItem key={item.href}>
                 <Link
@@ -94,7 +98,7 @@ export const Navbar = () => {
                 </Link>
               </NavbarItem>
             )}
-          </div>
+          </ul>
         </NavbarContent>
 
         <NavbarContent
@@ -140,40 +144,42 @@ export const Navbar = () => {
         </NavbarContent>
 
         <NavbarContent className="sm:hidden basis-1 pl-4" justify="end">
-          <ThemeSwitch />
-          <NavbarMenuToggle />
+          <NavbarItem>
+            <ThemeSwitch />
+          </NavbarItem>
+          <NavbarItem>
+            <NavbarMenuToggle />
+          </NavbarItem>
         </NavbarContent>
 
         <NavbarMenu>
-          <div className="mx-4 mt-6 flex flex-col gap-4">
-            {siteConfig.navMenuItems.map((item) => (
-              <NavbarMenuItem key={item.href}>
-                <Link
-                  color="foreground"
-                  href={item.href}
-                  size="lg"
-                  className="text-title-medium"
-                  onPress={() => handleNavClick(item.label)}
-                >
-                  {item.label}
-                </Link>
-              </NavbarMenuItem>
-            ))}
-            {canAdminister && (
-              <NavbarMenuItem>
-                <Link
-                  color="foreground"
-                  href="/admin"
-                  size="lg"
-                  className="text-title-medium"
-                  onPress={() => handleNavClick("Admin")}
-                >
-                  Admin
-                </Link>
-              </NavbarMenuItem>
-            )}
-          </div>
-          <div className="mx-4 mt-6 flex flex-col gap-2">
+          {siteConfig.navMenuItems.map((item) => (
+            <NavbarMenuItem key={item.href} className="mt-2">
+              <Link
+                color="foreground"
+                href={item.href}
+                size="lg"
+                className="text-title-medium"
+                onPress={() => handleNavClick(item.label)}
+              >
+                {item.label}
+              </Link>
+            </NavbarMenuItem>
+          ))}
+          {canAdminister && (
+            <NavbarMenuItem className="mt-2">
+              <Link
+                color="foreground"
+                href="/admin"
+                size="lg"
+                className="text-title-medium"
+                onPress={() => handleNavClick("Admin")}
+              >
+                Admin
+              </Link>
+            </NavbarMenuItem>
+          )}
+          <NavbarMenuItem className="mt-4">
             <M3Button
               variant="outlined"
               className="w-full"
@@ -181,7 +187,9 @@ export const Navbar = () => {
             >
               Submit Feedback
             </M3Button>
-            <Show when="signed-out">
+          </NavbarMenuItem>
+          <Show when="signed-out">
+            <NavbarMenuItem>
               <M3Button
                 variant="filled"
                 className="w-full"
@@ -192,14 +200,16 @@ export const Navbar = () => {
               >
                 Sign In
               </M3Button>
-            </Show>
-            <Show when="signed-in">
+            </NavbarMenuItem>
+          </Show>
+          <Show when="signed-in">
+            <NavbarMenuItem>
               <div className="flex items-center gap-4 p-2">
                 <UserButton />
                 <span className="text-label-large">Account</span>
               </div>
-            </Show>
-          </div>
+            </NavbarMenuItem>
+          </Show>
         </NavbarMenu>
       </HeroUINavbar>
 

@@ -32,18 +32,25 @@ vi.mock("@heroui/navbar", () => ({
   NavbarBrand: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  NavbarContent: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
+  NavbarContent: ({
+    children,
+    as,
+  }: {
+    children: React.ReactNode;
+    as?: React.ElementType;
+  }) => {
+    const Tag = as ?? "ul";
+    return <Tag>{children}</Tag>;
+  },
   NavbarItem: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
+    <li>{children}</li>
   ),
   NavbarMenuToggle: () => <button />,
   NavbarMenu: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
+    <ul>{children}</ul>
   ),
   NavbarMenuItem: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
+    <li>{children}</li>
   ),
 }));
 
@@ -118,6 +125,17 @@ describe("Navbar", () => {
     mockIsSignedIn = false;
     render(<Navbar />);
     expect(screen.queryByText("Categories")).not.toBeInTheDocument();
+  });
+
+  it("only renders list items as direct children of the navigation list", () => {
+    render(<Navbar />);
+    const lists = document.querySelectorAll("ul");
+    expect(lists.length).toBeGreaterThan(0);
+    for (const list of lists) {
+      for (const child of Array.from(list.children)) {
+        expect(child.tagName).toBe("LI");
+      }
+    }
   });
 
   it("shows Home, Changelog, and Usage for unauthenticated users", () => {
