@@ -4,6 +4,18 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 const MAX_BODY_BYTES = 16 * 1024;
 
 /**
+ * Size of the body actually received, not the declared Content-Length. A
+ * chunked request can omit that header, so the header check alone is not enough.
+ */
+function bodyByteLength(body: unknown): number {
+  if (typeof body === "string") return Buffer.byteLength(body, "utf8");
+  if (body instanceof Uint8Array) return body.byteLength;
+  if (body === undefined || body === null) return 0;
+  const serialized = JSON.stringify(body);
+  return serialized === undefined ? 0 : Buffer.byteLength(serialized, "utf8");
+}
+
+/**
  * Returns the request's JSON object body, or responds with a 4xx and returns
  * null. Rejects oversized and non-JSON requests, and anything that is not a
  * plain object (arrays, strings, null). Reading req.body can itself throw on
@@ -29,6 +41,11 @@ export function readJsonObject(
     body = req.body;
   } catch {
     res.status(400).json({ error: "Invalid JSON." });
+    return null;
+  }
+
+  if (bodyByteLength(body) > MAX_BODY_BYTES) {
+    res.status(413).json({ error: "Request is too large." });
     return null;
   }
 

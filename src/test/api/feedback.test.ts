@@ -206,6 +206,15 @@ describe("POST /api/feedback hardening", () => {
     expect(mock.getStatusCode()).toBe(413);
   });
 
+  it("rejects an oversized chunked body with no Content-Length", async () => {
+    const mock = await post({
+      headers: { "content-type": "application/json" },
+      body: { ...valid, message: "x".repeat(20_000) },
+    });
+    expect(mock.getStatusCode()).toBe(413);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
   it.each([[42], [{ a: 1 }], [true]])(
     "rejects a non-string reply-to of %j",
     async (replyTo) => {

@@ -319,6 +319,11 @@ so an outage cannot lock everyone out. This covers every route that calls
 `requireApproved`: firebase-token, users/list, users/invite, categories/delete,
 and analytics/summary.
 
+### Request body size
+
+`readJsonObject` now measures the parsed body as well as `Content-Length`, so a
+chunked request that omits the header still gets a 413 above 16 KB.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s
