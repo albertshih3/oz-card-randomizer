@@ -1,4 +1,5 @@
 import { readPreference, writePreference } from "@/lib/safe-storage";
+import { resolveInitialTheme, type Theme } from "@/lib/theme";
 // originally written by @imoaazahmed
 
 import React, {
@@ -16,8 +17,6 @@ const ThemeProps = {
   dark: "dark",
 } as const;
 
-type Theme = typeof ThemeProps.light | typeof ThemeProps.dark;
-
 interface ThemeContextValue {
   theme: Theme;
   isDark: boolean;
@@ -33,6 +32,7 @@ const applyThemeToDOM = (newTheme: Theme): void => {
   writePreference(ThemeProps.key, newTheme);
   document.documentElement.classList.remove(ThemeProps.light, ThemeProps.dark);
   document.documentElement.classList.add(newTheme);
+  document.documentElement.style.colorScheme = newTheme;
 };
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -41,7 +41,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === "undefined") return ThemeProps.light;
     const raw = readPreference(ThemeProps.key);
-    return raw === ThemeProps.dark ? ThemeProps.dark : ThemeProps.light;
+    const prefersDark =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return resolveInitialTheme(raw, prefersDark);
   });
 
   const isDark = useMemo(() => theme === ThemeProps.dark, [theme]);

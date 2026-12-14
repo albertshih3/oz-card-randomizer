@@ -12,4 +12,12 @@ describe("index.html", () => {
     );
     expect(viewportTags[0]).not.toMatch(/maximum-scale|user-scalable/);
   });
+
+  it("loads a synchronous external theme script in the head before paint", () => {
+    const head = html.slice(html.indexOf("<head>"), html.indexOf("</head>"));
+    expect(head).toMatch(/<script src="\/theme-init\.js"><\/script>/);
+    expect(head.indexOf("/theme-init.js")).toBeLessThan(
+      head.indexOf('rel="stylesheet"'),
+    );
+  });
 });
