@@ -339,9 +339,11 @@ in a browser or shared cache. Analytics previously used `private, max-age=300`.
 
 ### Email validation
 
-`isValidEmail` restricts the local part to `[A-Za-z0-9._%+-]`, rejecting quotes,
-angle brackets, commas, semicolons, and whitespace that the previous pattern let
-through. It guards the feedback Reply-To and Clerk invitation addresses.
+`isValidEmail` restricts the local part to characters that cannot appear in a
+header list or a second recipient, and restricts the domain to `[A-Za-z0-9-]`
+labels separated by dots with an alphabetic TLD, rejecting quotes, angle
+brackets, commas, semicolons, whitespace, empty labels, and domain punctuation.
+It guards the feedback Reply-To and Clerk invitation addresses.
 
 ### CI supply chain
 
