@@ -96,6 +96,25 @@ describe("AdminAnalyticsPage — OAK-95", () => {
     );
   });
 
+  it("renders a YYYY-MM-DD date as its calendar day in negative-offset time zones", async () => {
+    const originalTz = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      mockGetAnalyticsSummary.mockResolvedValueOnce({
+        ...mockSummary,
+        series: [{ ...mockSummary.series[0], date: "2026-11-01" }],
+      });
+      render(<AdminAnalyticsPage />);
+      await waitFor(() =>
+        expect(screen.getByText("Active Users")).toBeInTheDocument(),
+      );
+      expect(screen.getByText("Nov 1")).toBeInTheDocument();
+      expect(screen.queryByText("Oct 31")).not.toBeInTheDocument();
+    } finally {
+      process.env.TZ = originalTz;
+    }
+  });
+
   it("day selector buttons call fetch with correct days value", async () => {
     render(<AdminAnalyticsPage />);
     await waitFor(() =>

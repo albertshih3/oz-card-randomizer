@@ -18,6 +18,15 @@ function computeChangePct(current: number, prior: number): number | null {
   return Math.round(((current - prior) / prior) * 100);
 }
 
+/** Formats an API `YYYY-MM-DD` calendar date without UTC/local drift. */
+function formatCalendarDate(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
 interface MetricCardProps {
   title: string;
   value: number;
@@ -213,10 +222,7 @@ function BarChart({ series }: BarChartProps) {
                 fontSize="9"
                 fill="var(--md-sys-color-on-surface-variant)"
               >
-                {new Date(entry.date).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })}
+                {formatCalendarDate(entry.date)}
               </text>
             )}
           </g>
@@ -252,10 +258,7 @@ function BarChart({ series }: BarChartProps) {
             CHART_WIDTH - CHART_PADDING.right - tooltipW,
           );
           const ty = 2;
-          const dateLabel = new Date(hoveredEntry.date).toLocaleDateString(
-            "en-US",
-            { month: "short", day: "numeric" },
-          );
+          const dateLabel = formatCalendarDate(hoveredEntry.date);
           return (
             <g style={{ pointerEvents: "none" }}>
               {/* Drop shadow simulation */}
