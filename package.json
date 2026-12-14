@@ -104,7 +104,6 @@
     ]
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7",
-    "tar": "^8.0.2"
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

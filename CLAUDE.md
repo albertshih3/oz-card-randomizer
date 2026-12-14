@@ -66,17 +66,18 @@ Web application for generating randomized trading card booster packs for the Oak
 
 See `docs/maintenance-handoff.md` for the full record, including every remaining dev-only advisory. `npm audit --omit=dev` reports zero vulnerabilities: the production tree has no advisories at all.
 
-| Exception                         | Reason                                                                                                                                                 | Revisit trigger                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| ESLint 9, not 10                  | `eslint-plugin-react` 7.37.5 peers `eslint ^3 … \|\| ^9.7`; `eslint-plugin-jsx-a11y` 6.10.2 peers `eslint ^3 … \|\| ^9`                                | Both peer ranges include `^10`       |
-| TypeScript 6.0, not 7             | `typescript-eslint` 8.76.0 peers `typescript >=4.8.4 <6.1.0`                                                                                           | Its peer range passes 6.1            |
-| HeroUI v2, not v3                 | v3 (`@heroui/react` 3.x) is a component rewrite; v2 works on Tailwind 4                                                                                | v2 stops receiving releases          |
-| `@clerk/react/legacy` for sign-in | Supported path for existing custom flows                                                                                                               | Clerk retires it                     |
-| SheetJS from cdn.sheetjs.com      | SheetJS no longer publishes to npm; the lockfile pins the tarball integrity                                                                            | The CDN ships a newer release        |
-| Dev-only audit findings           | Confined to the Vercel CLI and firebase-tools trees, which never ship to the browser or the functions; npm's only suggested "fix" is a major downgrade | Upstream releases or the pins loosen |
+| Exception                         | Reason                                                                                                                                                     | Revisit trigger                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| ESLint 9, not 10                  | `eslint-plugin-react` 7.37.5 peers `eslint ^3 … \|\| ^9.7`; `eslint-plugin-jsx-a11y` 6.10.2 peers `eslint ^3 … \|\| ^9`                                    | Both peer ranges include `^10`       |
+| TypeScript 6.0, not 7             | `typescript-eslint` 8.76.0 peers `typescript >=4.8.4 <6.1.0`                                                                                               | Its peer range passes 6.1            |
+| HeroUI v2, not v3                 | v3 (`@heroui/react` 3.x) is a component rewrite; v2 works on Tailwind 4                                                                                    | v2 stops receiving releases          |
+| `@clerk/react/legacy` for sign-in | Supported path for existing custom flows                                                                                                                   | Clerk retires it                     |
+| SheetJS from cdn.sheetjs.com      | SheetJS no longer publishes to npm; the lockfile pins the tarball integrity                                                                                | The CDN ships a newer release        |
+| `tar` 7.x (dev-only critical)     | Every 7.x is inside the advisory range (<= 8.0.1) and five dev-tooling parents pin it; forcing tar 8 breaks node-gyp and `@mapbox/node-pre-gyp` extraction | Those parents move to tar 8          |
+| Dev-only audit findings           | Confined to the Vercel CLI and firebase-tools trees, which never ship to the browser or the functions; npm's only suggested "fix" is a major downgrade     | Upstream releases or the pins loosen |
 
 **Notes:**
 
 - `legacy-peer-deps=true` in `.npmrc` stays until a clean install without it is proven. Do not remove it casually.
 - `zod` is a direct devDependency because `eslint-plugin-react-hooks` needs v4 and `legacy-peer-deps` will not install it.
-- `overrides` keeps `@grpc/grpc-js` on the patched 1.x line and forces `tar` to 8.x, which clears the last critical dev advisory. The parents that still pin `tar` 7.x (`@vercel/fun`, `@vercel/container`, `firebase-tools`, `node-gyp`) are re-tested against the Vercel and Firebase CLIs.
+- `overrides` keeps `@grpc/grpc-js` on the patched 1.x line. `tar` is deliberately not overridden: tar 8 breaks node-gyp and `@mapbox/node-pre-gyp`, so its critical advisory is accepted as dev-only.
