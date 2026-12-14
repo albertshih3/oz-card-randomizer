@@ -340,6 +340,12 @@ in a browser or shared cache. Analytics previously used `private, max-age=300`.
 angle brackets, commas, semicolons, and whitespace that the previous pattern let
 through. It guards the feedback Reply-To and Clerk invitation addresses.
 
+### CI supply chain
+
+Every GitHub Action in `.github/workflows/build-and-test.yml` is pinned to a full
+commit SHA with a trailing version comment, and the build job runs
+`npm audit --omit=dev --audit-level=high` after `npm ci`.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s
