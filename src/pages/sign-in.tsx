@@ -417,7 +417,7 @@ export default function SignInPage() {
                 <div className="text-center mb-8">
                   <img
                     src="/csclogo.svg"
-                    alt="Oakland Zoo"
+                    alt="Booster Pack Generator home"
                     className="h-14 w-auto mx-auto mb-4"
                   />
                   <h1

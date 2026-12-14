@@ -230,6 +230,7 @@ function DrawerContent({
 export function NavDrawer({ isOpen, onClose }: NavDrawerProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { isDark } = useTheme();
   const { filters, setSelectedCategory, categoryRefreshKey } =
     useAdminFiltersContext();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -280,7 +281,11 @@ export function NavDrawer({ isOpen, onClose }: NavDrawerProps) {
         aria-label="Go to public site"
         className="cursor-pointer hover:opacity-80 transition-opacity"
       >
-        <img src="/csclogo.svg" alt="Oakland Zoo" className="h-8 w-auto" />
+        <img
+          src={isDark ? "/csclogo-light.svg" : "/csclogo.svg"}
+          alt="Booster Pack Generator home"
+          className="h-8 w-auto"
+        />
       </button>
       <UserButton />
     </div>

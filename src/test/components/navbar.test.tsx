@@ -1,6 +1,7 @@
 import React from "react";
 
 let mockIsSignedIn = false;
+let mockIsDark = false;
 
 vi.mock("@clerk/react", () => ({
   Show: ({
@@ -79,6 +80,10 @@ vi.mock("@/components/theme-switch", () => ({
   ThemeSwitch: () => <div data-testid="theme-switch" />,
 }));
 
+vi.mock("@/hooks/use-theme", () => ({
+  useTheme: () => ({ isDark: mockIsDark }),
+}));
+
 vi.mock("@/config/site", () => ({
   siteConfig: {
     navItems: [
@@ -100,7 +105,22 @@ import { Navbar } from "@/components/navbar";
 describe("Navbar", () => {
   beforeEach(() => {
     mockIsSignedIn = false;
+    mockIsDark = false;
     vi.clearAllMocks();
+  });
+
+  it("swaps to the light logo in dark mode with a consistent alt", () => {
+    const { rerender } = render(<Navbar />);
+    const logo = screen.getByRole("img", {
+      name: "Booster Pack Generator home",
+    });
+    expect(logo).toHaveAttribute("src", "/csclogo.svg");
+
+    mockIsDark = true;
+    rerender(<Navbar />);
+    expect(
+      screen.getByRole("img", { name: "Booster Pack Generator home" }),
+    ).toHaveAttribute("src", "/csclogo-light.svg");
   });
 
   it("does not show Admin link when signed out", () => {

@@ -20,10 +20,12 @@ import { isApprovedUser } from "@/lib/approval";
 import { M3Button } from "@/components/m3/button";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { event } from "@/lib/gtag";
+import { useTheme } from "@/hooks/use-theme";
 
 export const Navbar = () => {
   const navigate = useNavigate();
   const { user } = useUser();
+  const { isDark } = useTheme();
   const canAdminister = isApprovedUser(user);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
 
@@ -61,8 +63,8 @@ export const Navbar = () => {
               href="/"
             >
               <img
-                src="/csclogo.svg"
-                alt="Booster Pack Creator"
+                src={isDark ? "/csclogo-light.svg" : "/csclogo.svg"}
+                alt="Booster Pack Generator home"
                 className="h-10 w-auto"
               />
             </Link>
