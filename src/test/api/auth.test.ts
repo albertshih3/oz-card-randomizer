@@ -235,7 +235,7 @@ describe("POST /api/auth/firebase-token", () => {
   });
 
   it("claims development when VERCEL_ENV is unset", async () => {
-    delete process.env.VERCEL_ENV;
+    vi.stubEnv("VERCEL_ENV", undefined);
     const { res, state } = makeRes();
     await tokenHandler(makeReq("t"), res);
     expect(state.status).toBe(200);
