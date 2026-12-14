@@ -5,12 +5,14 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
-    "strict": true
+    "strict": true,
+    "types": ["node"]
   },
   "include": [
     "vite.config.ts",
     "vitest.config.ts",
+    "vitest.rules.config.ts",
     "playwright.config.ts",
-    "e2e"
+    "e2e/vite.config.ts"
   ]
 }
