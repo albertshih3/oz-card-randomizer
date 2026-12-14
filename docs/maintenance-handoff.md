@@ -303,7 +303,9 @@ rules deploy. Reloading the page also re-fetches immediately.
 
 - Per-client feedback limits now key IPv6 addresses by their /64 prefix, so one
   client cannot rotate through its own /64 (or a handful of IPv4 proxies) to burn
-  the 100/day global allowance. IPv4 keys are unchanged.
+  the 100/day global allowance. IPv4-mapped (`::ffff:a.b.c.d`) and NAT64
+  (`64:ff9b::a.b.c.d`) addresses are unmapped to their IPv4 address first, so
+  they share one key with that IPv4 client. IPv4 keys are unchanged.
 - A missing, non-numeric, or non-finite `elapsedMs` counts as a bot. The form
   always sends it; a direct API caller that omits it now gets the same silent
   success as the honeypot path, with no email and no limiter spend.

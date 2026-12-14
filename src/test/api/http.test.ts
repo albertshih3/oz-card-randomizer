@@ -24,11 +24,14 @@ describe("clientAddress", () => {
     ["::ffff:203.0.113.7", "203.0.113.7"],
     ["::ffff:cb00:7107", "203.0.113.7"],
     ["64:ff9b::203.0.113.7", "203.0.113.7"],
-  ])("keys the IPv6 address %s by its /64 prefix", (input, expected) => {
-    expect(clientAddress(makeReq({ "x-vercel-forwarded-for": input }))).toBe(
-      expected,
-    );
-  });
+  ])(
+    "keys the IPv6 address %s as %s, unmapping IPv4-mapped and NAT64 addresses",
+    (input, expected) => {
+      expect(clientAddress(makeReq({ "x-vercel-forwarded-for": input }))).toBe(
+        expected,
+      );
+    },
+  );
 
   it("uses only the first address in a forwarded chain", () => {
     expect(
