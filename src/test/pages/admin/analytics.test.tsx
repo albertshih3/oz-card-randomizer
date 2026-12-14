@@ -21,7 +21,13 @@ vi.mock("@/components/m3/linear-progress", () => ({
   ),
 }));
 
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import AdminAnalyticsPage from "@/pages/admin/analytics";
 
 const mockSummary = {
@@ -124,7 +130,7 @@ describe("AdminAnalyticsPage — OAK-95", () => {
       await waitFor(() =>
         expect(screen.getByText("Active Users")).toBeInTheDocument(),
       );
-      expect(screen.getByText("Nov 1")).toBeInTheDocument();
+      expect(screen.getAllByText("Nov 1").length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText("Oct 31")).not.toBeInTheDocument();
     } finally {
       process.env.TZ = originalTz;
@@ -148,5 +154,64 @@ describe("AdminAnalyticsPage — OAK-95", () => {
     await waitFor(() =>
       expect(mockGetAnalyticsSummary).toHaveBeenCalledWith("fake-token", 7),
     );
+  });
+
+  it("exposes the selected range with aria-pressed", async () => {
+    render(<AdminAnalyticsPage />);
+    await waitFor(() =>
+      expect(screen.getByText("Active Users")).toBeInTheDocument(),
+    );
+
+    expect(screen.getByRole("button", { name: "30d" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "7d" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "90d" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "7d" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "7d" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
+    );
+    expect(screen.getByRole("button", { name: "30d" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("provides a data table alternative for the chart", async () => {
+    render(<AdminAnalyticsPage />);
+    const table = await screen.findByRole("table", {
+      name: /generation runs and exports/i,
+    });
+    expect(within(table).getByText("Mar 27")).toBeInTheDocument();
+    expect(within(table).getByText("12")).toBeInTheDocument();
+    expect(within(table).getByText("3")).toBeInTheDocument();
+  });
+
+  it("reveals chart values on keyboard focus and tap", async () => {
+    render(<AdminAnalyticsPage />);
+    const point = await screen.findByRole("button", {
+      name: /Mar 27: 12 runs, 3 exports/i,
+    });
+    expect(screen.queryByTestId("chart-tooltip")).not.toBeInTheDocument();
+
+    fireEvent.focus(point);
+    expect(screen.getByTestId("chart-tooltip")).toBeInTheDocument();
+
+    fireEvent.blur(point);
+    expect(screen.queryByTestId("chart-tooltip")).not.toBeInTheDocument();
+
+    fireEvent.click(point);
+    expect(screen.getByTestId("chart-tooltip")).toBeInTheDocument();
   });
 });

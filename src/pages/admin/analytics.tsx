@@ -140,228 +140,257 @@ function BarChart({ series }: BarChartProps) {
   const hoveredEntry = hoveredIndex !== null ? series[hoveredIndex] : null;
 
   return (
-    <svg
-      viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-      width="100%"
-      aria-label="Generation runs and exports over time"
-      role="img"
-      style={{ overflow: "visible" }}
-    >
-      {/* Y-axis line */}
-      <line
-        x1={CHART_PADDING.left}
-        y1={CHART_PADDING.top}
-        x2={CHART_PADDING.left}
-        y2={CHART_PADDING.top + plotHeight}
-        stroke="var(--md-sys-color-outline-variant)"
-        strokeWidth="1"
-      />
-      {/* X-axis line */}
-      <line
-        x1={CHART_PADDING.left}
-        y1={CHART_PADDING.top + plotHeight}
-        x2={CHART_PADDING.left + plotWidth}
-        y2={CHART_PADDING.top + plotHeight}
-        stroke="var(--md-sys-color-outline-variant)"
-        strokeWidth="1"
-      />
-      {/* Y-axis labels */}
-      {[0, Math.round(maxValue / 2), maxValue].map((v, i) => {
-        const y = CHART_PADDING.top + plotHeight - (v / maxValue) * plotHeight;
-        return (
-          <text
-            key={i}
-            x={CHART_PADDING.left - 4}
-            y={y + 4}
-            textAnchor="end"
-            fontSize="10"
-            fill="var(--md-sys-color-on-surface-variant)"
-          >
-            {v}
-          </text>
-        );
-      })}
-      {/* Bars */}
-      {series.map((entry, i) => {
-        const groupX = CHART_PADDING.left + i * groupWidth;
-        const barGap = (groupWidth * BAR_GROUP_PADDING) / 2;
-        const bar1X = groupX + barGap;
-        const bar2X = bar1X + packBarWidth;
-        const bar1Height = (entry.packGenerations / maxValue) * plotHeight;
-        const bar2Height = (entry.exports / maxValue) * plotHeight;
-        const bar1Y = CHART_PADDING.top + plotHeight - bar1Height;
-        const bar2Y = CHART_PADDING.top + plotHeight - bar2Height;
-        const isDimmed = hoveredIndex !== null && hoveredIndex !== i;
-        return (
-          <g
-            key={entry.date}
-            opacity={isDimmed ? 0.3 : 1}
-            style={{ transition: "opacity 120ms ease" }}
-          >
-            <rect
-              x={bar1X}
-              y={bar1Y}
-              width={packBarWidth}
-              height={bar1Height}
-              fill="var(--md-sys-color-primary)"
-              rx="2"
-            />
-            <rect
-              x={bar2X}
-              y={bar2Y}
-              width={exportBarWidth}
-              height={bar2Height}
-              fill="var(--md-sys-color-tertiary)"
-              rx="2"
-            />
-            {i % labelStep === 0 && (
+    <div>
+      <div
+        className="mb-3 flex flex-wrap items-center gap-4 text-label-medium"
+        style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+      >
+        <span className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 rounded-sm"
+            style={{ background: "var(--md-sys-color-primary)" }}
+          />
+          Generation Runs
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 rounded-sm"
+            style={{ background: "var(--md-sys-color-tertiary)" }}
+          />
+          Exports
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          width="100%"
+          className="min-w-[760px]"
+          aria-label="Generation runs and exports over time"
+          role="group"
+          style={{ overflow: "visible" }}
+        >
+          {/* Y-axis line */}
+          <line
+            x1={CHART_PADDING.left}
+            y1={CHART_PADDING.top}
+            x2={CHART_PADDING.left}
+            y2={CHART_PADDING.top + plotHeight}
+            stroke="var(--md-sys-color-outline-variant)"
+            strokeWidth="1"
+          />
+          {/* X-axis line */}
+          <line
+            x1={CHART_PADDING.left}
+            y1={CHART_PADDING.top + plotHeight}
+            x2={CHART_PADDING.left + plotWidth}
+            y2={CHART_PADDING.top + plotHeight}
+            stroke="var(--md-sys-color-outline-variant)"
+            strokeWidth="1"
+          />
+          {/* Y-axis labels */}
+          {[0, Math.round(maxValue / 2), maxValue].map((v, i) => {
+            const y =
+              CHART_PADDING.top + plotHeight - (v / maxValue) * plotHeight;
+            return (
               <text
-                x={groupX + groupWidth / 2}
-                y={CHART_PADDING.top + plotHeight + 16}
-                textAnchor="middle"
-                fontSize="9"
+                key={i}
+                x={CHART_PADDING.left - 4}
+                y={y + 4}
+                textAnchor="end"
+                fontSize="11"
                 fill="var(--md-sys-color-on-surface-variant)"
               >
-                {formatCalendarDate(entry.date)}
+                {v}
               </text>
-            )}
-          </g>
-        );
-      })}
-      {/* Hover detection overlays — rendered on top of bars */}
-      {series.map((_, i) => {
-        const groupX = CHART_PADDING.left + i * groupWidth;
-        return (
-          <rect
-            key={`hover-${i}`}
-            x={groupX}
-            y={CHART_PADDING.top}
-            width={groupWidth}
-            height={plotHeight}
-            fill="transparent"
-            onMouseEnter={() => setHoveredIndex(i)}
-            onMouseLeave={() => setHoveredIndex(null)}
-            style={{ cursor: "crosshair" }}
-          />
-        );
-      })}
-      {/* Tooltip — always in top padding area so it never overlaps bars */}
-      {hoveredEntry !== null &&
-        hoveredIndex !== null &&
-        (() => {
-          const groupX = CHART_PADDING.left + hoveredIndex * groupWidth;
-          const centerX = groupX + groupWidth / 2;
-          const tooltipW = 138;
-          const tooltipH = 54;
-          const tx = Math.min(
-            Math.max(centerX - tooltipW / 2, CHART_PADDING.left),
-            CHART_WIDTH - CHART_PADDING.right - tooltipW,
-          );
-          const ty = 2;
-          const dateLabel = formatCalendarDate(hoveredEntry.date);
-          return (
-            <g style={{ pointerEvents: "none" }}>
-              {/* Drop shadow simulation */}
-              <rect
-                x={tx + 1}
-                y={ty + 1}
-                width={tooltipW}
-                height={tooltipH}
-                rx="6"
-                fill="rgba(0,0,0,0.08)"
-              />
-              <rect
-                x={tx}
-                y={ty}
-                width={tooltipW}
-                height={tooltipH}
-                rx="6"
-                fill="var(--md-sys-color-surface)"
-                stroke="var(--md-sys-color-outline-variant)"
-                strokeWidth="0.75"
-              />
-              {/* Date */}
-              <text
-                x={tx + tooltipW / 2}
-                y={ty + 14}
-                textAnchor="middle"
-                fontSize="10"
-                fontWeight="600"
-                fill="var(--md-sys-color-on-surface)"
+            );
+          })}
+          {/* Bars */}
+          {series.map((entry, i) => {
+            const groupX = CHART_PADDING.left + i * groupWidth;
+            const barGap = (groupWidth * BAR_GROUP_PADDING) / 2;
+            const bar1X = groupX + barGap;
+            const bar2X = bar1X + packBarWidth;
+            const bar1Height = (entry.packGenerations / maxValue) * plotHeight;
+            const bar2Height = (entry.exports / maxValue) * plotHeight;
+            const bar1Y = CHART_PADDING.top + plotHeight - bar1Height;
+            const bar2Y = CHART_PADDING.top + plotHeight - bar2Height;
+            const isDimmed = hoveredIndex !== null && hoveredIndex !== i;
+            return (
+              <g
+                key={entry.date}
+                opacity={isDimmed ? 0.3 : 1}
+                style={{ transition: "opacity 120ms ease" }}
               >
-                {dateLabel}
-              </text>
-              {/* Pack generations row */}
+                <rect
+                  x={bar1X}
+                  y={bar1Y}
+                  width={packBarWidth}
+                  height={bar1Height}
+                  fill="var(--md-sys-color-primary)"
+                  rx="2"
+                />
+                <rect
+                  x={bar2X}
+                  y={bar2Y}
+                  width={exportBarWidth}
+                  height={bar2Height}
+                  fill="var(--md-sys-color-tertiary)"
+                  rx="2"
+                />
+                {i % labelStep === 0 && (
+                  <text
+                    x={groupX + groupWidth / 2}
+                    y={CHART_PADDING.top + plotHeight + 16}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="var(--md-sys-color-on-surface-variant)"
+                  >
+                    {formatCalendarDate(entry.date)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {/* Interaction overlays — hover, tap, and keyboard reveal the values */}
+          {series.map((entry, i) => {
+            const groupX = CHART_PADDING.left + i * groupWidth;
+            return (
               <rect
-                x={tx + 10}
-                y={ty + 22}
-                width={8}
-                height={8}
-                fill="var(--md-sys-color-primary)"
-                rx="1"
+                key={`hover-${i}`}
+                x={groupX}
+                y={CHART_PADDING.top}
+                width={groupWidth}
+                height={plotHeight}
+                fill="transparent"
+                role="button"
+                tabIndex={0}
+                aria-label={`${formatCalendarDate(entry.date)}: ${entry.packGenerations} runs, ${entry.exports} exports`}
+                onMouseEnter={() => setHoveredIndex(i)}
+                onMouseLeave={() => setHoveredIndex(null)}
+                onFocus={() => setHoveredIndex(i)}
+                onBlur={() => setHoveredIndex(null)}
+                onClick={() => setHoveredIndex(i)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setHoveredIndex(i);
+                  }
+                }}
+                className="focus:outline-2 focus:outline-[var(--md-sys-color-primary)]"
+                style={{ cursor: "pointer" }}
               />
-              <text x={tx + 22} y={ty + 30} fontSize="10">
-                <tspan fill="var(--md-sys-color-on-surface-variant)">
-                  Runs:{" "}
-                </tspan>
-                <tspan fill="var(--md-sys-color-primary)" fontWeight="600">
-                  {hoveredEntry.packGenerations}
-                </tspan>
-              </text>
-              {/* Exports row */}
-              <rect
-                x={tx + 10}
-                y={ty + 36}
-                width={8}
-                height={8}
-                fill="var(--md-sys-color-tertiary)"
-                rx="1"
-              />
-              <text x={tx + 22} y={ty + 44} fontSize="10">
-                <tspan fill="var(--md-sys-color-on-surface-variant)">
-                  Exports:{" "}
-                </tspan>
-                <tspan fill="var(--md-sys-color-tertiary)" fontWeight="600">
-                  {hoveredEntry.exports}
-                </tspan>
-              </text>
-            </g>
-          );
-        })()}
-      {/* Legend */}
-      <rect
-        x={CHART_WIDTH - 140}
-        y={CHART_PADDING.top}
-        width={10}
-        height={10}
-        fill="var(--md-sys-color-primary)"
-        rx="2"
-      />
-      <text
-        x={CHART_WIDTH - 126}
-        y={CHART_PADDING.top + 9}
-        fontSize="10"
-        fill="var(--md-sys-color-on-surface-variant)"
-      >
-        Generation Runs
-      </text>
-      <rect
-        x={CHART_WIDTH - 140}
-        y={CHART_PADDING.top + 16}
-        width={10}
-        height={10}
-        fill="var(--md-sys-color-tertiary)"
-        rx="2"
-      />
-      <text
-        x={CHART_WIDTH - 126}
-        y={CHART_PADDING.top + 25}
-        fontSize="10"
-        fill="var(--md-sys-color-on-surface-variant)"
-      >
-        Exports
-      </text>
-    </svg>
+            );
+          })}
+          {/* Tooltip — always in top padding area so it never overlaps bars */}
+          {hoveredEntry !== null &&
+            hoveredIndex !== null &&
+            (() => {
+              const groupX = CHART_PADDING.left + hoveredIndex * groupWidth;
+              const centerX = groupX + groupWidth / 2;
+              const tooltipW = 138;
+              const tooltipH = 54;
+              const tx = Math.min(
+                Math.max(centerX - tooltipW / 2, CHART_PADDING.left),
+                CHART_WIDTH - CHART_PADDING.right - tooltipW,
+              );
+              const ty = 2;
+              const dateLabel = formatCalendarDate(hoveredEntry.date);
+              return (
+                <g
+                  style={{ pointerEvents: "none" }}
+                  data-testid="chart-tooltip"
+                >
+                  {/* Drop shadow simulation */}
+                  <rect
+                    x={tx + 1}
+                    y={ty + 1}
+                    width={tooltipW}
+                    height={tooltipH}
+                    rx="6"
+                    fill="rgba(0,0,0,0.08)"
+                  />
+                  <rect
+                    x={tx}
+                    y={ty}
+                    width={tooltipW}
+                    height={tooltipH}
+                    rx="6"
+                    fill="var(--md-sys-color-surface)"
+                    stroke="var(--md-sys-color-outline-variant)"
+                    strokeWidth="0.75"
+                  />
+                  {/* Date */}
+                  <text
+                    x={tx + tooltipW / 2}
+                    y={ty + 14}
+                    textAnchor="middle"
+                    fontSize="12"
+                    fontWeight="600"
+                    fill="var(--md-sys-color-on-surface)"
+                  >
+                    {dateLabel}
+                  </text>
+                  {/* Pack generations row */}
+                  <rect
+                    x={tx + 10}
+                    y={ty + 22}
+                    width={8}
+                    height={8}
+                    fill="var(--md-sys-color-primary)"
+                    rx="1"
+                  />
+                  <text x={tx + 22} y={ty + 30} fontSize="11">
+                    <tspan fill="var(--md-sys-color-on-surface-variant)">
+                      Runs:{" "}
+                    </tspan>
+                    <tspan fill="var(--md-sys-color-primary)" fontWeight="600">
+                      {hoveredEntry.packGenerations}
+                    </tspan>
+                  </text>
+                  {/* Exports row */}
+                  <rect
+                    x={tx + 10}
+                    y={ty + 36}
+                    width={8}
+                    height={8}
+                    fill="var(--md-sys-color-tertiary)"
+                    rx="1"
+                  />
+                  <text x={tx + 22} y={ty + 44} fontSize="11">
+                    <tspan fill="var(--md-sys-color-on-surface-variant)">
+                      Exports:{" "}
+                    </tspan>
+                    <tspan fill="var(--md-sys-color-tertiary)" fontWeight="600">
+                      {hoveredEntry.exports}
+                    </tspan>
+                  </text>
+                </g>
+              );
+            })()}
+        </svg>
+      </div>
+      <table className="sr-only">
+        <caption>Generation runs and exports by day</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Generation Runs</th>
+            <th scope="col">Exports</th>
+          </tr>
+        </thead>
+        <tbody>
+          {series.map((entry) => (
+            <tr key={entry.date}>
+              <th scope="row">{formatCalendarDate(entry.date)}</th>
+              <td>{entry.packGenerations}</td>
+              <td>{entry.exports}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -456,7 +485,9 @@ export default function AdminAnalyticsPage() {
           {([7, 30, 90] as const).map((d) => (
             <button
               key={d}
+              type="button"
               onClick={() => setDays(d)}
+              aria-pressed={days === d}
               className="flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-1.5 text-label-large transition-colors"
               style={
                 days === d
