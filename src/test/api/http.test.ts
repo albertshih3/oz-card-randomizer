@@ -21,7 +21,9 @@ describe("clientAddress", () => {
     ["2001:db8:abcd:1234:5678:9abc:def0:1", "2001:db8:abcd:1234::/64"],
     ["2001:db8::1", "2001:db8:0:0::/64"],
     ["::1", "0:0:0:0::/64"],
-    ["::ffff:203.0.113.7", "0:0:0:0::/64"],
+    ["::ffff:203.0.113.7", "203.0.113.7"],
+    ["::ffff:cb00:7107", "203.0.113.7"],
+    ["64:ff9b::203.0.113.7", "203.0.113.7"],
   ])("keys the IPv6 address %s by its /64 prefix", (input, expected) => {
     expect(clientAddress(makeReq({ "x-vercel-forwarded-for": input }))).toBe(
       expected,
