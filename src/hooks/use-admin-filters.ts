@@ -33,6 +33,17 @@ function readValidatedViewMode(): ViewMode {
   } catch {
     /* ignore */
   }
+  try {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 639px)").matches
+    ) {
+      return "list";
+    }
+  } catch {
+    /* ignore */
+  }
   return "table";
 }
 
