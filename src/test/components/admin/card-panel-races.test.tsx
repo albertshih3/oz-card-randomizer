@@ -9,7 +9,12 @@ import {
 const { readCollections, updateDoc, filters } = vi.hoisted(() => ({
   readCollections: vi.fn(),
   updateDoc: vi.fn(),
-  filters: { selectedCategory: "a" },
+  filters: {
+    selectedCategory: "a",
+    viewMode: "list" as "table" | "grid" | "list",
+    searchQuery: "",
+    statusFilter: "all" as "all" | "active" | "inactive",
+  },
 }));
 
 vi.mock("@/utils/cards", () => ({ readCollections }));
@@ -29,12 +34,7 @@ vi.mock("@/components/admin/card-edit-sheet", () => ({
 }));
 vi.mock("@/contexts/admin-filters-context", () => ({
   useAdminFiltersContext: () => ({
-    filters: {
-      ...filters,
-      viewMode: "list",
-      searchQuery: "",
-      statusFilter: "all",
-    },
+    filters: { ...filters },
     setViewMode: vi.fn(),
     setSearchQuery: vi.fn(),
     setStatusFilter: vi.fn(),
@@ -59,6 +59,22 @@ describe("CardPanel data races", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     filters.selectedCategory = "a";
+    filters.viewMode = "list";
+    filters.searchQuery = "";
+    filters.statusFilter = "all";
+  });
+
+  it("uses M3 on-surface-variant for the search placeholder and table headers", async () => {
+    filters.viewMode = "table";
+    readCollections.mockResolvedValueOnce(result(card("Lion")));
+    render(<CardPanel />);
+
+    const search = screen.getByLabelText("Search cards");
+    expect(search).toHaveClass(
+      "placeholder:text-[var(--md-sys-color-on-surface-variant)]",
+    );
+    const header = await screen.findByRole("columnheader", { name: /name/i });
+    expect(header).toHaveClass("text-[var(--md-sys-color-on-surface-variant)]");
   });
 
   it("renders a level-1 page heading", async () => {

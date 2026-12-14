@@ -272,6 +272,9 @@ export function CardPanel() {
           value={filters.searchQuery}
           onValueChange={setSearchQuery}
           className="max-w-xs"
+          classNames={{
+            input: "placeholder:text-[var(--md-sys-color-on-surface-variant)]",
+          }}
           size="sm"
         />
         <Select
@@ -389,6 +392,9 @@ export function CardPanel() {
                 <Table
                   aria-label="Cards"
                   removeWrapper
+                  classNames={{
+                    th: "text-[var(--md-sys-color-on-surface-variant)] data-[hover=true]:text-[var(--md-sys-color-on-surface)]",
+                  }}
                   sortDescriptor={sortDescriptor}
                   onSortChange={(descriptor) =>
                     setSortDescriptor(descriptor as SortDescriptor)
