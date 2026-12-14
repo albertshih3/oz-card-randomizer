@@ -1,6 +1,7 @@
 import {
   event,
   initGtag,
+  initGtagWhenIdle,
   pageview,
   PRODUCTION_GA_ID,
   trackingIdFor,
@@ -53,6 +54,23 @@ describe("gtag", () => {
     const scripts = document.head.querySelectorAll("script");
     expect(scripts).toHaveLength(1);
     expect(scripts[0].src).toContain(PRODUCTION_GA_ID);
+  });
+
+  it("defers gtag initialisation until a timer/idle callback runs", () => {
+    vi.useFakeTimers();
+    vi.stubEnv("VITE_GA_ID", "G-LOCALTEST");
+    vi.stubGlobal("requestIdleCallback", undefined);
+    try {
+      initGtagWhenIdle();
+      expect(document.head.querySelector("script")).toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(document.head.querySelector("script")?.src).toContain(
+        "G-LOCALTEST",
+      );
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("queues Arguments objects, the only form gtag.js processes", () => {

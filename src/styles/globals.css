@@ -161,6 +161,17 @@
    so the token cascade must be locked to light values.
    Covers: M3 tokens (--md-sys-color-*), shadcn tokens (--foreground etc.),
    and HeroUI tokens (via data-theme="light" on the element). */
+.sign-in-background {
+  background-image: url("/flower_background.jpg");
+  background-image: image-set(
+    url("/flower_background.webp") type("image/webp"),
+    url("/flower_background.jpg") type("image/jpeg")
+  );
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 .sign-in-light-surface {
   /* shadcn / Tailwind color tokens — e.g. text-foreground on bordered Button */
   --background: 0 0% 100%;

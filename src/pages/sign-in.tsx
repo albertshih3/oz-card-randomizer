@@ -373,15 +373,7 @@ export default function SignInPage() {
   }
 
   return (
-    <div
-      className="sign-in-page relative min-h-screen flex items-center justify-center px-4 py-12 overflow-hidden"
-      style={{
-        backgroundImage: "url('/flower_background.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-      }}
-    >
+    <div className="sign-in-page sign-in-background relative min-h-screen flex items-center justify-center px-4 py-12 overflow-hidden">
       {/* Overlay for readability */}
       <div className="absolute inset-0 bg-white/30" />
 

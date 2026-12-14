@@ -38,6 +38,17 @@ export const initGtag = (hostname = window.location.hostname) => {
   window.gtag("config", trackingId, { send_page_view: false });
 };
 
+/** Initializes GA after first render/idle so it stays off the critical path. */
+export const initGtagWhenIdle = () => {
+  if (typeof window === "undefined") return;
+  const run = () => initGtag();
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(run, { timeout: 2000 });
+  } else {
+    window.setTimeout(run, 1);
+  }
+};
+
 // https://developers.google.com/analytics/devguides/collection/ga4/views
 export const pageview = (url: URL) => {
   if (typeof window !== "undefined" && typeof window.gtag === "function") {
