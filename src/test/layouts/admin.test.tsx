@@ -19,12 +19,6 @@ vi.mock("react-router-dom", () => ({
   Outlet: () => <div data-testid="outlet" />,
 }));
 
-vi.mock("@/components/admin/top-app-bar", () => ({
-  TopAppBar: ({ title }: { title: string }) => (
-    <div data-testid="top-app-bar">{title}</div>
-  ),
-}));
-
 vi.mock("@/components/admin/nav-drawer", () => ({
   NavDrawer: () => <div data-testid="nav-drawer" />,
 }));

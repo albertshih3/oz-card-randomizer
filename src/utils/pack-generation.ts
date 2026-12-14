@@ -16,8 +16,8 @@ import type {
 const baseSlotLabel = (collectionId: string, position: number) =>
   `${COLLECTION_DISPLAY_NAMES[collectionId] ?? collectionId} ${position}`;
 
-export const WILDCARD_LABEL = "Wildcard";
-export const SPOONBILL_LABEL = "Spoonbill";
+const WILDCARD_LABEL = "Wildcard";
+const SPOONBILL_LABEL = "Spoonbill";
 
 /** Every slot label in pack order. Order controls workbook columns. */
 export const PACK_SLOT_LABELS: readonly string[] = [

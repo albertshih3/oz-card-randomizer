@@ -66,25 +66,6 @@ export const listItemVariants: Variants = {
 };
 
 /**
- * Surface (card/modal) emergence.
- * Enter: scale from 0.95 + fade, emphasized-decelerate, 300ms (medium2)
- * Exit:  fade only, emphasized-accelerate, 200ms (short4)
- */
-export const surfaceVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    transition: { duration: 0.3, ease: EMPHASIZED_DECELERATE },
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.95,
-    transition: { duration: 0.2, ease: EMPHASIZED_ACCELERATE },
-  },
-};
-
-/**
  * Navigation drawer slide-in (x-axis).
  * Enter: x -280 → 0, emphasized-decelerate, 350ms (medium3)
  * Exit:  x 0 → -280, emphasized-accelerate, 300ms (medium2)
