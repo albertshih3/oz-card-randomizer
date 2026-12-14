@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@clerk/react";
 import { M3Button } from "@/components/m3/button";
 import { Skeleton } from "@heroui/skeleton";
@@ -114,6 +114,9 @@ interface BarChartProps {
 
 function BarChart({ series }: BarChartProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [rovingIndex, setRovingIndex] = useState(0);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const barRefs = useRef<(SVGRectElement | null)[]>([]);
 
   if (series.length === 0) {
     return (
@@ -139,6 +142,14 @@ function BarChart({ series }: BarChartProps) {
   const labelStep = Math.ceil(series.length / 8);
 
   const hoveredEntry = hoveredIndex !== null ? series[hoveredIndex] : null;
+  const tabStopIndex = Math.min(rovingIndex, series.length - 1);
+
+  const focusBar = (index: number) => {
+    const next = Math.max(0, Math.min(series.length - 1, index));
+    setRovingIndex(next);
+    setHoveredIndex(next);
+    barRefs.current[next]?.focus();
+  };
 
   return (
     <div>
@@ -260,30 +271,73 @@ function BarChart({ series }: BarChartProps) {
             return (
               <rect
                 key={`hover-${i}`}
+                ref={(el) => {
+                  barRefs.current[i] = el;
+                }}
                 x={groupX}
                 y={CHART_PADDING.top}
                 width={groupWidth}
                 height={plotHeight}
                 fill="transparent"
                 role="button"
-                tabIndex={0}
+                tabIndex={i === tabStopIndex ? 0 : -1}
                 aria-label={`${formatCalendarDate(entry.date)}: ${entry.packGenerations} runs, ${entry.exports} exports`}
                 onMouseEnter={() => setHoveredIndex(i)}
                 onMouseLeave={() => setHoveredIndex(null)}
-                onFocus={() => setHoveredIndex(i)}
-                onBlur={() => setHoveredIndex(null)}
+                onFocus={() => {
+                  setRovingIndex(i);
+                  setFocusedIndex(i);
+                  setHoveredIndex(i);
+                }}
+                onBlur={() => {
+                  setFocusedIndex(null);
+                  setHoveredIndex(null);
+                }}
                 onClick={() => setHoveredIndex(i)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
+                  if (event.key === "ArrowRight") {
+                    event.preventDefault();
+                    focusBar(i + 1);
+                  } else if (event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    focusBar(i - 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    focusBar(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    focusBar(series.length - 1);
+                  } else if (event.key === "Escape") {
+                    setHoveredIndex(null);
+                  } else if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     setHoveredIndex(i);
                   }
                 }}
-                className="focus:outline-2 focus:outline-[var(--md-sys-color-primary)]"
                 style={{ cursor: "pointer" }}
               />
             );
           })}
+          {/* SVG focus ring (rendered explicitly so Safari shows it too) */}
+          {focusedIndex !== null &&
+            series[focusedIndex] &&
+            (() => {
+              const groupX = CHART_PADDING.left + focusedIndex * groupWidth;
+              return (
+                <rect
+                  data-testid="chart-focus-ring"
+                  x={groupX + 2}
+                  y={CHART_PADDING.top + 2}
+                  width={Math.max(4, groupWidth - 4)}
+                  height={Math.max(4, plotHeight - 4)}
+                  rx="4"
+                  fill="none"
+                  stroke="var(--md-sys-color-primary)"
+                  strokeWidth="2"
+                  style={{ pointerEvents: "none" }}
+                />
+              );
+            })()}
           {/* Tooltip — always in top padding area so it never overlaps bars */}
           {hoveredEntry !== null &&
             hoveredIndex !== null &&

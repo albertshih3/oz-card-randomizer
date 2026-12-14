@@ -29,6 +29,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import AdminAnalyticsPage from "@/pages/admin/analytics";
 import { exception } from "@/lib/gtag";
 
@@ -213,6 +214,54 @@ describe("AdminAnalyticsPage — OAK-95", () => {
     expect(within(table).getByText("Mar 27")).toBeInTheDocument();
     expect(within(table).getByText("12")).toBeInTheDocument();
     expect(within(table).getByText("3")).toBeInTheDocument();
+  });
+
+  it("is one tab stop and moves between bars with arrow keys", async () => {
+    const user = userEvent.setup();
+    mockGetAnalyticsSummary.mockResolvedValueOnce({
+      ...mockSummary,
+      series: [
+        { ...mockSummary.series[0], date: "2026-03-27", packGenerations: 12 },
+        {
+          ...mockSummary.series[0],
+          date: "2026-03-28",
+          packGenerations: 4,
+          exports: 1,
+        },
+        {
+          ...mockSummary.series[0],
+          date: "2026-03-29",
+          packGenerations: 9,
+          exports: 2,
+        },
+      ],
+    });
+    render(<AdminAnalyticsPage />);
+    const points = await screen.findAllByRole("button", {
+      name: /\d+ runs, \d+ exports/i,
+    });
+    expect(points).toHaveLength(3);
+    expect(points[0]).toHaveAttribute("tabindex", "0");
+    expect(points[1]).toHaveAttribute("tabindex", "-1");
+    expect(points[2]).toHaveAttribute("tabindex", "-1");
+
+    screen.getByRole("button", { name: "90d" }).focus();
+    await user.tab();
+    expect(points[0]).toHaveFocus();
+    expect(screen.getByTestId("chart-focus-ring")).toBeInTheDocument();
+
+    await user.keyboard("{ArrowRight}");
+    expect(points[1]).toHaveFocus();
+    expect(points[1]).toHaveAttribute("tabindex", "0");
+    expect(points[0]).toHaveAttribute("tabindex", "-1");
+    expect(screen.getByTestId("chart-focus-ring")).toBeInTheDocument();
+
+    await user.keyboard("{ArrowLeft}");
+    expect(points[0]).toHaveFocus();
+
+    await user.tab();
+    expect(points[1]).not.toHaveFocus();
+    expect(points[2]).not.toHaveFocus();
   });
 
   it("reveals chart values on keyboard focus and tap", async () => {
