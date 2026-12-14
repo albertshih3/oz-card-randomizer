@@ -1,8 +1,55 @@
 [
   {
+    "version": "3.5.0",
+    "date": "December 14, 2026",
+    "isCurrent": true,
+    "sections": [
+      {
+        "title": "Security",
+        "type": "fix",
+        "items": [
+          "Updated every dependency to its latest compatible version; the published app and its server functions have no known vulnerabilities",
+          "Preview deployments can now read the catalog but can no longer change production cards or categories",
+          "Feedback and admin requests have stronger rate limits that can't be bypassed by switching network addresses",
+          "Invitation errors no longer expose internal details, and invitations now expire",
+          "Server responses are never cached by the browser, and the site sends stricter security headers"
+        ]
+      },
+      {
+        "title": "Accessibility",
+        "type": "fix",
+        "items": [
+          "Pinch-to-zoom works again on phones",
+          "Collection badges now have readable contrast in light and dark mode",
+          "Admin pages have proper headings, larger touch targets, and clearer focus outlines",
+          "The analytics chart works with the keyboard and touch, and includes a data table for screen readers",
+          "Error messages are written in plain language instead of technical codes"
+        ]
+      },
+      {
+        "title": "Admin",
+        "type": "fix",
+        "items": [
+          "Analytics charts no longer label each day as the day before",
+          "On phones, the card list opens in list view so the Active and Edit controls are visible",
+          "Inviting someone who already has a pending invitation now says so"
+        ]
+      },
+      {
+        "title": "Look & Feel",
+        "type": "feat",
+        "items": [
+          "The site follows your device's dark mode setting and no longer flashes white when loading in dark mode",
+          "The logo stays visible in dark mode, and the sign-in page uses the Oakland Zoo navy",
+          "The sign-in background loads much faster, and analytics loads after the page is ready"
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.4.2",
     "date": "November 5, 2026",
-    "isCurrent": true,
+    "isCurrent": false,
     "sections": [
       {
         "title": "Pack Generation",

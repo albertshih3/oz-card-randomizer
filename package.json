@@ -1,7 +1,7 @@
 {
   "name": "oz-card-randomizer",
   "private": true,
-  "version": "3.4.2",
+  "version": "3.5.0",
   "type": "module",
   "engines": {
     "node": "26.x"
