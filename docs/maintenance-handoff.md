@@ -292,6 +292,15 @@ its next fetch; the client re-fetches when its 15-minute `approvedUntil` lease i
 within 60 seconds of expiry, so a write can fail for at most one lease after the
 rules deploy. Reloading the page also re-fetches immediately.
 
+### Feedback abuse protection
+
+- Per-client feedback limits now key IPv6 addresses by their /64 prefix, so one
+  client cannot rotate through its own /64 (or a handful of IPv4 proxies) to burn
+  the 100/day global allowance. IPv4 keys are unchanged.
+- A missing, non-numeric, or non-finite `elapsedMs` counts as a bot. The form
+  always sends it; a direct API caller that omits it now gets the same silent
+  success as the honeypot path, with no email and no limiter spend.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s

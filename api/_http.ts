@@ -1,3 +1,4 @@
+import { isIPv6 } from "node:net";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -43,7 +44,46 @@ export function clientAddress(req: VercelRequest): string {
   const header =
     req.headers["x-vercel-forwarded-for"] ?? req.headers["x-real-ip"] ?? "";
   const value = Array.isArray(header) ? header[0] : header;
-  return value.split(",")[0].trim() || "unknown";
+  const first = value.split(",")[0].trim();
+  if (!first) return "unknown";
+  // One IPv6 client usually controls a whole /64, so keying on the full address
+  // would let it rotate hosts to bypass a per-client limit.
+  return isIPv6(first) ? ipv6Prefix64(first) : first;
+}
+
+/**
+ * The first 64 bits of an IPv6 address, normalized so every address in the same
+ * /64 produces one key. Handles `::` compression and an embedded IPv4 tail.
+ */
+function ipv6Prefix64(address: string): string {
+  const bare = address.toLowerCase().replace(/%.*$/, "");
+  const [head = "", tail = ""] = bare.split("::");
+  const expand = (part: string): string[] => {
+    if (!part) return [];
+    const groups = part.split(":");
+    const last = groups[groups.length - 1] ?? "";
+    if (!last.includes(".")) return groups;
+    const [a, b, c, d] = last.split(".").map(Number);
+    return [
+      ...groups.slice(0, -1),
+      ((a << 8) | b).toString(16),
+      ((c << 8) | d).toString(16),
+    ];
+  };
+
+  const headGroups = expand(head);
+  const tailGroups = expand(tail);
+  const missing = Math.max(8 - headGroups.length - tailGroups.length, 0);
+  const groups = [
+    ...headGroups,
+    ...Array.from({ length: missing }, () => "0"),
+    ...tailGroups,
+  ];
+  const prefix = groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ""))
+    .join(":");
+  return `${prefix}::/64`;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
