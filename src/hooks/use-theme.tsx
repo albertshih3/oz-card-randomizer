@@ -1,5 +1,9 @@
 import { readPreference, writePreference } from "@/lib/safe-storage";
-import { resolveInitialTheme, type Theme } from "@/lib/theme";
+import {
+  resolveInitialTheme,
+  THEME_STORAGE_KEY,
+  type Theme,
+} from "@/lib/theme";
 // originally written by @imoaazahmed
 
 import React, {
@@ -12,7 +16,7 @@ import React, {
 } from "react";
 
 const ThemeProps = {
-  key: "theme",
+  key: THEME_STORAGE_KEY,
   light: "light",
   dark: "dark",
 } as const;

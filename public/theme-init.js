@@ -1,4 +1,6 @@
 /* global window, document */
+// Must stay in sync with resolveInitialTheme in src/lib/theme.ts
+// (guarded by src/test/lib/theme-init.test.ts).
 (function () {
   try {
     var stored = null;
