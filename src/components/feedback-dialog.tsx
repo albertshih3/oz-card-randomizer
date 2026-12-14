@@ -141,6 +141,7 @@ function FeedbackForm({
         </label>
         <textarea
           id={messageId}
+          aria-required="true"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Tell me what's on your mind..."

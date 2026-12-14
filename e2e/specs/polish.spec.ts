@@ -13,6 +13,15 @@ test("About links are underlined by default", async ({ page }) => {
   }
 });
 
+test("feedback message field is marked required", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Feedback" }).click();
+  const textarea = page.getByPlaceholder("Tell me what's on your mind...");
+  await expect(textarea).toHaveAttribute("aria-required", "true");
+  const label = page.locator("label", { hasText: "Message" });
+  await expect(label).toContainText("*");
+});
+
 test("navbar links show a solid 2px primary focus ring", async ({ page }) => {
   await page.goto("/about");
   const link = page.getByRole("link", { name: "Usage", exact: true }).first();
