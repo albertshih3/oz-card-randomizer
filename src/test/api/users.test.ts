@@ -175,6 +175,68 @@ describe("api/users handlers", () => {
     expect(mock.getBody()).toEqual({ success: true });
   });
 
+  describe("POST /api/users/invite hardening", () => {
+    const auth = {
+      authorization: "Bearer tok",
+      "content-type": "application/json",
+    };
+
+    beforeEach(() => {
+      mockVerifyToken.mockResolvedValue({ sub: "user_123" });
+    });
+
+    it("returns a generic error instead of Clerk's message", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockCreateInvitation.mockRejectedValueOnce({
+        errors: [
+          {
+            code: "duplicate_record",
+            message: "Identifier new@zoo.org already exists.",
+          },
+        ],
+      });
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: "new@zoo.org" },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(500);
+      expect(mock.getBody()).toEqual({
+        error: "Failed to send invitation. Please try again.",
+      });
+      const logged = spy.mock.calls.flat().join(" ");
+      expect(logged).toContain("user_123");
+      expect(logged).toContain("new@zoo.org");
+      spy.mockRestore();
+    });
+
+    it("sets an expiry on the invitation", async () => {
+      mockCreateInvitation.mockResolvedValueOnce({});
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: "new@zoo.org" },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(200);
+      expect(mockCreateInvitation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          emailAddress: "new@zoo.org",
+          expiresInDays: 14,
+        }),
+      );
+    });
+  });
+
   describe("GET /api/users/list completeness", () => {
     const auth = { headers: { authorization: "Bearer validtoken" } };
     const user = (id: string, emails: string[], primary?: string) => ({

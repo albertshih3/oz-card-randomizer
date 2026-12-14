@@ -301,6 +301,14 @@ rules deploy. Reloading the page also re-fetches immediately.
   always sends it; a direct API caller that omits it now gets the same silent
   success as the honeypot path, with no email and no limiter spend.
 
+### Invitations
+
+`POST /api/users/invite` no longer returns Clerk's error text, which could
+describe an existing account. Failures log the inviter's Clerk user id and the
+invitee's address on the server and return a fixed message. Invitations expire
+after 14 days instead of Clerk's 30-day default, so a stale link cannot grant
+`approved: true` indefinitely.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s
