@@ -40,7 +40,9 @@ and exporting packs is unaffected throughout.
    `scripts/migrate-categories.mjs` (preview) and review it, then `--apply`, then
    `npx firebase deploy --only firestore:rules --project <id>`. The preview counts
    every collection, and `--apply` stops if any has no category, because the rules
-   would hide it. Rules before migration breaks the public catalog.
+   would hide it. Rules before migration breaks the public catalog. The rules now
+   also require the `env = "production"` claim, so the API that mints it must be
+   live first (Batch K).
 7. **Follow up:** add a TTL policy on `rateLimits.expiresAt`; check the browser
    console on preview for CSP report-only violations, correct the allowed origins,
    then enforce the CSP (no report endpoint is configured); turn
@@ -264,6 +266,114 @@ the parent depends on a version range that contains no patched release.
 
 `@vercel/express`, `@vercel/koa` and `@vercel/next` appear only because the CLI
 ships every framework adapter; this project imports none of them.
+
+## Batch K — security hardening (December 2026)
+
+Supersedes the relevant parts of Batches B, C, and I; see each item below.
+
+### Environment scoping of Firebase sessions
+
+Preview and Development share the production Firebase project and the same
+`FIREBASE_SERVICE_ACCOUNT_JSON` (verified in Vercel: the variable is present in
+all three environments), and previews authenticate against the test Clerk
+instance. A production-signed session minted by a preview was therefore able to
+write production data.
+
+`/api/auth/firebase-token` now puts `env` in the custom-token claims:
+`"production"` only when `VERCEL_ENV === "production"`, otherwise the
+`VERCEL_ENV` value (`"preview"`) or `"development"`. `firestore.rules` requires
+`request.auth.token.env == "production"` on every write path; reads are
+unchanged, so **previews are now read-only against production**. API writes that
+go through the Firebase Admin SDK (which bypasses rules) are refused outside
+production too: `/api/categories/delete` answers 403 before touching Firestore
+when `VERCEL_ENV !== "production"`. Previews still write their own
+environment-scoped `rateLimits` documents in the shared project (every limiter
+bucket and key is prefixed with `deploymentEnvironment()`), so they cannot spend
+production rate-limit allowances. Clerk-only routes act on the environment's own
+Clerk instance and are unchanged.
+
+**Deployment order:** deploy the API first, then `firestore.rules`. Rules that
+require `env` before the API mints it deny every write, because existing tokens
+have no `env` claim. Once the API is live, an admin's token picks up the claim on
+its next fetch; the client re-fetches when its 15-minute `approvedUntil` lease is
+within 60 seconds of expiry, so a write can fail for at most one lease after the
+rules deploy. Reloading the page also re-fetches immediately.
+
+### Feedback abuse protection
+
+- Per-client feedback limits now key IPv6 addresses by their /64 prefix, so one
+  client cannot rotate through its own /64 (or a handful of IPv4 proxies) to burn
+  the 100/day global allowance. IPv4-mapped (`::ffff:a.b.c.d`) and NAT64
+  (`64:ff9b::a.b.c.d`) addresses are unmapped to their IPv4 address first, so
+  they share one key with that IPv4 client. IPv4 keys are unchanged.
+- A missing, non-numeric, or non-finite `elapsedMs` counts as a bot. The form
+  always sends it; a direct API caller that omits it now gets the same silent
+  success as the honeypot path, with no email and no limiter spend.
+
+### Invitations
+
+`POST /api/users/invite` no longer returns Clerk's error text, which could
+describe an existing account. Failures log the inviter's Clerk user id and the
+invitee's address on the server and return a fixed message. Invitations expire
+after 14 days instead of Clerk's 30-day default, so a stale link cannot grant
+`approved: true` indefinitely.
+
+### Per-user limit before the Clerk lookup
+
+`requireApproved` now runs the Firestore limiter (60 requests/minute per Clerk
+user id) after token verification and before `clerkClient.users.getUser`. An
+unapproved signed-in user can no longer loop on a privileged route to exhaust the
+Clerk Backend API quota, which would lock out real admins. The limiter fails open
+so an outage cannot lock everyone out. This covers every route that calls
+`requireApproved`: firebase-token, users/list, users/invite, categories/delete,
+and analytics/summary.
+
+### Request body size
+
+`readJsonObject` now measures the parsed body as well as `Content-Length`, so a
+chunked request that omits the header still gets a 413 above 16 KB.
+
+### Response caching
+
+Every API handler now sets `Cache-Control: private, no-store` as its first action,
+so 405/401/403/429/5xx responses and the admin analytics summary are never stored
+in a browser or shared cache. Analytics previously used `private, max-age=300`.
+
+### Email validation
+
+`isValidEmail` allows RFC 5322 atext in the local part (letters, digits,
+`!#$%&'*+/=?^_\`{|}~-`, and apostrophes) with dots only between atoms, and
+restricts the domain to `[A-Za-z0-9-]` labels separated by dots with an
+alphabetic TLD. It still rejects quotes, angle brackets, commas, semicolons,
+whitespace, empty labels, leading/trailing/consecutive dots, and domain
+punctuation. It guards the feedback Reply-To and Clerk invitation addresses.
+
+### CI supply chain
+
+Every GitHub Action in `.github/workflows/build-and-test.yml` is pinned to a full
+commit SHA with a trailing version comment, and the build job runs
+`npm audit --omit=dev --audit-level=high` after `npm ci`.
+
+### CSP and transport headers
+
+`vercel.json` keeps `Content-Security-Policy-Report-Only` (still report-only, not
+enforcing). `script-src` no longer allows `'unsafe-inline'`; `index.html` contains
+no inline script (Vite emits an external module script). The report-only policy
+adds `https://*.analytics.google.com` and `https://clerk-telemetry.com` to
+`connect-src`, `https://*.analytics.google.com` to `img-src`, and
+`worker-src 'self' blob:` for Clerk's timer worker. `Strict-Transport-Security`
+(`max-age=63072000; includeSubDomains`) and
+`Cross-Origin-Opener-Policy: same-origin-allow-popups` (for Clerk OAuth popups)
+are now set explicitly.
+
+Verification: built the app with the e2e stub configuration
+(`e2e/vite.config.ts`), served the output with the `vercel.json` headers, and
+loaded `/`, `/about`, and `/changelog` in headless Chromium (clicking "Generate
+pack" on `/`). Zero `securitypolicyviolation` events and no console errors were
+recorded; the response carried the report-only CSP, HSTS, and COOP headers. If
+the dark-mode pre-paint inline theme script is merged into `index.html`, its
+sha256 hash must be added to `script-src` at merge; this tree does not contain
+it yet.
 
 ## Runtime note
 

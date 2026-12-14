@@ -29,6 +29,7 @@ function makeReq(overrides: Partial<VercelRequest> = {}): VercelRequest {
       type: "general",
       message: "The new generator flow feels good.",
       replyTo: "staff@oaklandzoo.org",
+      elapsedMs: 5000,
     },
     ...overrides,
   } as unknown as VercelRequest;
@@ -38,13 +39,18 @@ interface MockRes {
   res: VercelResponse;
   getStatusCode: () => number;
   getBody: () => unknown;
+  getHeaders: () => Record<string, string>;
 }
 
 function makeRes(): MockRes {
   let statusCode = 200;
   let body: unknown = null;
+  const headers: Record<string, string> = {};
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       statusCode = code;
       return res;
@@ -59,6 +65,7 @@ function makeRes(): MockRes {
     res,
     getStatusCode: () => statusCode,
     getBody: () => body,
+    getHeaders: () => headers,
   };
 }
 
@@ -109,6 +116,7 @@ describe("api/feedback handler", () => {
           body: {
             type,
             message: `${label} message for testing.`,
+            elapsedMs: 5000,
           },
         }),
         mock.res,
@@ -134,6 +142,7 @@ describe("api/feedback handler", () => {
           type: "bug",
           message: "<script>alert('oops')</script>",
           replyTo: "staff+test@oaklandzoo.org",
+          elapsedMs: 5000,
         },
       }),
       mock.res,
@@ -148,7 +157,11 @@ describe("api/feedback handler", () => {
 });
 
 describe("POST /api/feedback hardening", () => {
-  const valid = { type: "bug", message: "This is a real report." };
+  const valid = {
+    type: "bug",
+    message: "This is a real report.",
+    elapsedMs: 5000,
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -189,6 +202,16 @@ describe("POST /api/feedback hardening", () => {
     expect(mock.getStatusCode()).toBe(415);
   });
 
+  it("marks success and error responses no-store from the start", async () => {
+    const success = await post({ body: valid });
+    expect(success.getStatusCode()).toBe(200);
+    expect(success.getHeaders()["Cache-Control"]).toBe("private, no-store");
+
+    const error = await post({ method: "GET" });
+    expect(error.getStatusCode()).toBe(405);
+    expect(error.getHeaders()["Cache-Control"]).toBe("private, no-store");
+  });
+
   it("rejects an oversized request", async () => {
     const mock = await post({
       headers: {
@@ -197,6 +220,15 @@ describe("POST /api/feedback hardening", () => {
       },
     });
     expect(mock.getStatusCode()).toBe(413);
+  });
+
+  it("rejects an oversized body with no Content-Length header", async () => {
+    const mock = await post({
+      headers: { "content-type": "application/json" },
+      body: { ...valid, message: "x".repeat(20_000) },
+    });
+    expect(mock.getStatusCode()).toBe(413);
+    expect(mockSend).not.toHaveBeenCalled();
   });
 
   it.each([[42], [{ a: 1 }], [true]])(
@@ -248,4 +280,23 @@ describe("POST /api/feedback hardening", () => {
     expect(mock.getStatusCode()).toBe(200);
     expect(mockSend).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["missing", undefined],
+    ["a string", "5000"],
+    ["null", null],
+    ["not a number", Number.NaN],
+  ])(
+    "drops a submission with %s elapsedMs silently",
+    async (_label, elapsedMs) => {
+      const body: Record<string, unknown> = { ...valid };
+      if (elapsedMs === undefined) delete body.elapsedMs;
+      else body.elapsedMs = elapsedMs;
+      const mock = await post({ body });
+      expect(mock.getStatusCode()).toBe(200);
+      expect(mock.getBody()).toEqual({ success: true });
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockRateLimit).not.toHaveBeenCalled();
+    },
+  );
 });

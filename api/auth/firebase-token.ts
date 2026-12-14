@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireApproved } from "../_auth.js";
+import { deploymentEnvironment } from "../_env.js";
 import { createCustomToken } from "../_firebase-admin.js";
+import { noStore } from "../_http.js";
 
 /**
  * How long a Firebase session may write after its approval was last confirmed.
@@ -14,7 +16,7 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -32,7 +34,11 @@ export default async function handler(
   try {
     const approvedUntil =
       Math.floor(Date.now() / 1000) + APPROVAL_LEASE_SECONDS;
-    const token = createCustomToken(userId, { approved: true, approvedUntil });
+    const token = createCustomToken(userId, {
+      approved: true,
+      approvedUntil,
+      env: deploymentEnvironment(),
+    });
     res.status(200).json({ token, approvedUntil });
   } catch (err) {
     console.error("[POST /api/auth/firebase-token]", err);

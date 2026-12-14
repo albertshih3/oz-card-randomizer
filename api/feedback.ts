@@ -1,6 +1,11 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { Resend } from "resend";
-import { clientAddress, isValidEmail, readJsonObject } from "./_http.js";
+import {
+  clientAddress,
+  isValidEmail,
+  noStore,
+  readJsonObject,
+} from "./_http.js";
 import { enforceRateLimit } from "./_rate-limit.js";
 
 const ALLOWED_TYPES = ["bug", "feature", "general", "other"] as const;
@@ -163,6 +168,8 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
+  noStore(res);
+
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     res.status(405).end();
@@ -208,11 +215,13 @@ export default async function handler(
     return;
   }
 
-  // Bots fill the hidden field or submit instantly. Report success so they
-  // learn nothing, and send nothing.
+  // Bots fill the hidden field, submit instantly, or skip the timer the form
+  // always sends. Report success so they learn nothing, and send nothing.
   const isBot =
     (typeof website === "string" && website !== "") ||
-    (typeof elapsedMs === "number" && elapsedMs < MIN_FILL_MS);
+    typeof elapsedMs !== "number" ||
+    !Number.isFinite(elapsedMs) ||
+    elapsedMs < MIN_FILL_MS;
   if (isBot) {
     res.status(200).json({ success: true });
     return;
