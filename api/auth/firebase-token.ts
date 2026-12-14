@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireApproved } from "../_auth.js";
+import { deploymentEnvironment } from "../_env.js";
 import { createCustomToken } from "../_firebase-admin.js";
 
 /**
@@ -9,16 +10,6 @@ import { createCustomToken } from "../_firebase-admin.js";
  * so the expiry has to live in the claim rather than in token lifetime.
  */
 export const APPROVAL_LEASE_SECONDS = 15 * 60;
-
-/**
- * Preview deployments share production Firebase, so the environment a token was
- * minted in travels in its claims and firestore.rules only accepts writes from
- * "production". Anything else (preview, development, unset) is read-only.
- */
-export function deploymentEnvironment(): string {
-  if (process.env.VERCEL_ENV === "production") return "production";
-  return process.env.VERCEL_ENV ?? "development";
-}
 
 export default async function handler(
   req: VercelRequest,

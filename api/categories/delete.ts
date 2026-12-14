@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getFirestore, type DocumentReference } from "firebase-admin/firestore";
 import { requireApproved } from "../_auth.js";
-import { deploymentEnvironment } from "../auth/firebase-token.js";
+import { deploymentEnvironment } from "../_env.js";
 import { getFirebaseAdminApp } from "../_firebase-admin.js";
 import { readJsonObject } from "../_http.js";
 

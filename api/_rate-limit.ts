@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { VercelResponse } from "@vercel/node";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
-import { deploymentEnvironment } from "./auth/firebase-token.js";
+import { deploymentEnvironment } from "./_env.js";
 import { getFirebaseAdminApp } from "./_firebase-admin.js";
 
 export interface RateLimit {
