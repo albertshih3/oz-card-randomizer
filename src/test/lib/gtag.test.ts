@@ -1,5 +1,6 @@
 import {
   event,
+  exception,
   initGtag,
   initGtagWhenIdle,
   pageview,
@@ -66,6 +67,53 @@ describe("gtag", () => {
       vi.advanceTimersByTime(1);
       expect(document.head.querySelector("script")?.src).toContain(
         "G-LOCALTEST",
+      );
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("queues events, pageviews, and exceptions before the deferred script loads", () => {
+    vi.useFakeTimers();
+    vi.stubEnv("VITE_GA_ID", "G-LOCALTEST");
+    vi.stubGlobal("requestIdleCallback", undefined);
+    try {
+      initGtagWhenIdle();
+      expect(document.head.querySelector("script")).toBeNull();
+      expect(typeof window.gtag).toBe("function");
+
+      event("generate", { pack_count: 1 });
+      pageview(new URL("https://example.test/about"));
+      exception({ description: "boom", fatal: false });
+
+      const queued = window.dataLayer.map((entry) => Array.from(entry));
+      expect(queued).toContainEqual(["event", "generate", { pack_count: 1 }]);
+      expect(queued).toContainEqual([
+        "event",
+        "page_view",
+        {
+          page_location: "https://example.test/about",
+          page_path: "/about",
+          page_title: document.title,
+        },
+      ]);
+      expect(queued).toContainEqual([
+        "event",
+        "exception",
+        { description: "boom", fatal: false },
+      ]);
+
+      vi.advanceTimersByTime(1);
+      expect(document.head.querySelector("script")?.src).toContain(
+        "G-LOCALTEST",
+      );
+      expect(window.dataLayer.map((entry) => Array.from(entry))).toEqual(
+        expect.arrayContaining([
+          ["event", "generate", { pack_count: 1 }],
+          ["event", "page_view", expect.any(Object)],
+          ["event", "exception", { description: "boom", fatal: false }],
+        ]),
       );
     } finally {
       vi.useRealTimers();

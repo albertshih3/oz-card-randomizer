@@ -1,3 +1,5 @@
+import { whenIdle } from "@/lib/idle";
+
 /** The stream behind GA4_PROPERTY_ID, which feeds the admin dashboard. */
 export const PRODUCTION_GA_ID = "G-Q4K84LKR3M";
 
@@ -16,17 +18,14 @@ export const trackingIdFor = (hostname: string): string => {
   return localId === PRODUCTION_GA_ID ? "" : localId;
 };
 
-/** The one GA initializer. */
-export const initGtag = (hostname = window.location.hostname) => {
-  const trackingId = trackingIdFor(hostname);
-  if (!trackingId || typeof window.gtag === "function") return;
+/**
+ * Creates the dataLayer queue and gtag stub synchronously so pageviews and
+ * events fired during startup are captured before gtag.js loads.
+ */
+const ensureGtagQueue = (trackingId: string) => {
+  if (!Array.isArray(window.dataLayer)) window.dataLayer = [];
+  if (typeof window.gtag === "function") return;
 
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${trackingId}`;
-  document.head.appendChild(script);
-
-  window.dataLayer = window.dataLayer || [];
   // gtag.js only processes Arguments objects. Pushing an array is silently
   // ignored, so this must not become a rest parameter.
   window.gtag = function gtag() {
@@ -38,15 +37,33 @@ export const initGtag = (hostname = window.location.hostname) => {
   window.gtag("config", trackingId, { send_page_view: false });
 };
 
-/** Initializes GA after first render/idle so it stays off the critical path. */
+const injectGtagScript = (trackingId: string) => {
+  if (document.head.querySelector("script[data-gtag]")) return;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${trackingId}`;
+  script.setAttribute("data-gtag", "true");
+  document.head.appendChild(script);
+};
+
+/** The one GA initializer. */
+export const initGtag = (hostname = window.location.hostname) => {
+  const trackingId = trackingIdFor(hostname);
+  if (!trackingId) return;
+  ensureGtagQueue(trackingId);
+  injectGtagScript(trackingId);
+};
+
+/**
+ * Queues analytics synchronously at startup, but injects the gtag.js script
+ * only after first render/idle so it stays off the critical path.
+ */
 export const initGtagWhenIdle = () => {
   if (typeof window === "undefined") return;
-  const run = () => initGtag();
-  if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(run, { timeout: 2000 });
-  } else {
-    window.setTimeout(run, 1);
-  }
+  const trackingId = trackingIdFor(window.location.hostname);
+  if (!trackingId) return;
+  ensureGtagQueue(trackingId);
+  whenIdle(() => injectGtagScript(trackingId));
 };
 
 // https://developers.google.com/analytics/devguides/collection/ga4/views
