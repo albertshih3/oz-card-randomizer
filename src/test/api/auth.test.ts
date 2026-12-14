@@ -16,6 +16,13 @@ vi.mock("../../../api/_firebase-admin", () => ({
   createCustomToken: mockCreateCustomToken,
 }));
 
+const { mockRateLimit } = vi.hoisted(() => ({
+  mockRateLimit: vi.fn(async (_res: VercelResponse) => true),
+}));
+vi.mock("../../../api/_rate-limit", () => ({
+  enforceRateLimit: mockRateLimit,
+}));
+
 import {
   authorizedParties,
   isApproved,
@@ -174,6 +181,19 @@ describe("POST /api/auth/firebase-token", () => {
     expect(claims.approvedUntil).toBeLessThanOrEqual(
       before + APPROVAL_LEASE_SECONDS + 5,
     );
+  });
+
+  it("answers 429 without a Clerk lookup when the user is over the limit", async () => {
+    mockRateLimit.mockImplementationOnce(async (res: VercelResponse) => {
+      res.status(429).json({ error: "Too many requests. Try again later." });
+      return false;
+    });
+    const { res, state } = makeRes();
+    await tokenHandler(makeReq("t"), res);
+
+    expect(state.status).toBe(429);
+    expect(mockGetUser).not.toHaveBeenCalled();
+    expect(mockCreateCustomToken).not.toHaveBeenCalled();
   });
 
   it("fails closed when the admin credential is unavailable", async () => {

@@ -309,6 +309,16 @@ invitee's address on the server and return a fixed message. Invitations expire
 after 14 days instead of Clerk's 30-day default, so a stale link cannot grant
 `approved: true` indefinitely.
 
+### Per-user limit before the Clerk lookup
+
+`requireApproved` now runs the Firestore limiter (60 requests/minute per Clerk
+user id) after token verification and before `clerkClient.users.getUser`. An
+unapproved signed-in user can no longer loop on a privileged route to exhaust the
+Clerk Backend API quota, which would lock out real admins. The limiter fails open
+so an outage cannot lock everyone out. This covers every route that calls
+`requireApproved`: firebase-token, users/list, users/invite, categories/delete,
+and analytics/summary.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s

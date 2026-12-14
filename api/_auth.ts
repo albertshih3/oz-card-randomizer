@@ -1,11 +1,25 @@
 import { createClerkClient, verifyToken } from "@clerk/backend";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { enforceRateLimit } from "./_rate-limit.js";
 
 const clerkClient = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY,
 });
 
 const PRODUCTION_ORIGIN = "https://ozboosterpacks.albertshih.org";
+
+/**
+ * Caps how often one identity can reach the Clerk Backend API. Only a valid
+ * token reaches this point, so it also bounds an unapproved user's loop from
+ * exhausting the quota that real admins need. Fails open: a limiter outage must
+ * not lock every admin out of the app.
+ */
+const USER_RATE_LIMIT = {
+  bucket: "require-approved",
+  limit: 60,
+  windowSeconds: 60,
+  whenUnavailable: "allow",
+} as const;
 
 export interface AuthPayload {
   userId: string;
@@ -74,6 +88,12 @@ export async function requireApproved(
     res.status(401).json({ error: "Unauthorized" });
     throw new Error("Invalid token");
   }
+
+  const allowed = await enforceRateLimit(res, {
+    ...USER_RATE_LIMIT,
+    key: userId,
+  });
+  if (!allowed) throw new Error("Rate limited");
 
   let approved: boolean;
   try {
