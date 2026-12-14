@@ -10,6 +10,7 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 import { M3Spinner } from "@/components/m3/spinner";
 import { event } from "@/lib/gtag";
 import { extractClerkError } from "@/lib/errors";
+import { LOGO_ALT } from "@/lib/branding";
 
 const M3_EMPHASIZED_DECELERATE: [number, number, number, number] = [
   0.05, 0.7, 0.1, 1.0,
@@ -409,7 +410,7 @@ export default function SignInPage() {
                 <div className="text-center mb-8">
                   <img
                     src="/csclogo.svg"
-                    alt="Booster Pack Generator home"
+                    alt={LOGO_ALT}
                     className="h-14 w-auto mx-auto mb-4"
                   />
                   <h1

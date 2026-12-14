@@ -21,6 +21,7 @@ import { M3Button } from "@/components/m3/button";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { event } from "@/lib/gtag";
 import { useTheme } from "@/hooks/use-theme";
+import { LOGO_ALT, logoSrcForTheme } from "@/lib/branding";
 
 const NAV_LINK_CLASS = clsx(
   linkStyles({ color: "foreground" }),
@@ -68,8 +69,8 @@ export const Navbar = () => {
               href="/"
             >
               <img
-                src={isDark ? "/csclogo-light.svg" : "/csclogo.svg"}
-                alt="Booster Pack Generator home"
+                src={logoSrcForTheme(isDark)}
+                alt={LOGO_ALT}
                 className="h-10 w-auto"
               />
             </Link>

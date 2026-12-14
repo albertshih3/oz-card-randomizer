@@ -25,6 +25,7 @@ import { useTutorial } from "@/contexts/tutorial-context";
 import { ModalSurface } from "@/components/m3/modal-surface";
 import { getCategories } from "@/utils/categories";
 import { reportError } from "@/lib/errors";
+import { LOGO_ALT, logoSrcForTheme } from "@/lib/branding";
 import type { Category } from "@/utils/categories";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
 
@@ -282,8 +283,8 @@ export function NavDrawer({ isOpen, onClose }: NavDrawerProps) {
         className="cursor-pointer hover:opacity-80 transition-opacity"
       >
         <img
-          src={isDark ? "/csclogo-light.svg" : "/csclogo.svg"}
-          alt="Booster Pack Generator home"
+          src={logoSrcForTheme(isDark)}
+          alt={LOGO_ALT}
           className="h-8 w-auto"
         />
       </button>

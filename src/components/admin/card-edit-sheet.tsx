@@ -125,9 +125,7 @@ function FormContent({
             background: "var(--md-sys-color-error-container, #ffdad6)",
           }}
         >
-          <p className="text-label-large font-medium">
-            Delete this card permanently?
-          </p>
+          <p className="text-label-large">Delete this card permanently?</p>
           <div className="flex gap-2">
             <M3Button
               size="sm"

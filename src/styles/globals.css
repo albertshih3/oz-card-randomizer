@@ -156,17 +156,14 @@
   }
 }
 
-/* Sign-in card: always render with light-mode tokens regardless of global theme.
-   The card uses a fixed white/glassmorphic background that never goes dark,
-   so the token cascade must be locked to light values.
-   Covers: M3 tokens (--md-sys-color-*), shadcn tokens (--foreground etc.),
-   and HeroUI tokens (via data-theme="light" on the element). */
+/* Solid primary focus ring for public navbar links. */
 .navbar-link:focus-visible,
 .navbar-link[data-focus-visible="true"] {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
 }
 
+/* Sign-in page backdrop, preferring WebP with a JPG fallback. */
 .sign-in-background {
   background-image: url("/flower_background.jpg");
   background-image: image-set(
@@ -178,6 +175,11 @@
   background-repeat: no-repeat;
 }
 
+/* Sign-in card: always render with light-mode tokens regardless of global theme.
+   The card uses a fixed white/glassmorphic background that never goes dark,
+   so the token cascade must be locked to light values.
+   Covers: M3 tokens (--md-sys-color-*), shadcn tokens (--foreground etc.),
+   and HeroUI tokens (via data-theme="light" on the element). */
 .sign-in-light-surface {
   /* shadcn / Tailwind color tokens — e.g. text-foreground on bordered Button */
   --background: 0 0% 100%;

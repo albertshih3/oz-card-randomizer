@@ -9,6 +9,8 @@ import { reportError } from "@/lib/errors";
 const CHART_WIDTH = 800;
 const CHART_HEIGHT = 220;
 const CHART_PADDING = { top: 56, right: 8, bottom: 32, left: 40 };
+// M3 type scale values from globals.css: .text-label-medium = 12px.
+const M3_SVG_TEXT_SIZE = { labelMedium: 12 };
 // Pack gen bar is wider than exports to visually emphasize it
 const PACK_BAR_FRACTION = 0.6; // 60% of available bar-pair width
 const EXPORT_BAR_FRACTION = 0.4;
@@ -211,7 +213,7 @@ function BarChart({ series }: BarChartProps) {
                 x={CHART_PADDING.left - 4}
                 y={y + 4}
                 textAnchor="end"
-                fontSize="11"
+                fontSize={M3_SVG_TEXT_SIZE.labelMedium}
                 fill="var(--md-sys-color-on-surface-variant)"
               >
                 {v}
@@ -256,7 +258,7 @@ function BarChart({ series }: BarChartProps) {
                     x={groupX + groupWidth / 2}
                     y={CHART_PADDING.top + plotHeight + 16}
                     textAnchor="middle"
-                    fontSize="11"
+                    fontSize={M3_SVG_TEXT_SIZE.labelMedium}
                     fill="var(--md-sys-color-on-surface-variant)"
                   >
                     {formatCalendarDate(entry.date)}
@@ -381,7 +383,7 @@ function BarChart({ series }: BarChartProps) {
                     x={tx + tooltipW / 2}
                     y={ty + 14}
                     textAnchor="middle"
-                    fontSize="12"
+                    fontSize={M3_SVG_TEXT_SIZE.labelMedium}
                     fontWeight="600"
                     fill="var(--md-sys-color-on-surface)"
                   >
@@ -396,7 +398,11 @@ function BarChart({ series }: BarChartProps) {
                     fill="var(--md-sys-color-primary)"
                     rx="1"
                   />
-                  <text x={tx + 22} y={ty + 30} fontSize="11">
+                  <text
+                    x={tx + 22}
+                    y={ty + 30}
+                    fontSize={M3_SVG_TEXT_SIZE.labelMedium}
+                  >
                     <tspan fill="var(--md-sys-color-on-surface-variant)">
                       Runs:{" "}
                     </tspan>
@@ -413,7 +419,11 @@ function BarChart({ series }: BarChartProps) {
                     fill="var(--md-sys-color-tertiary)"
                     rx="1"
                   />
-                  <text x={tx + 22} y={ty + 44} fontSize="11">
+                  <text
+                    x={tx + 22}
+                    y={ty + 44}
+                    fontSize={M3_SVG_TEXT_SIZE.labelMedium}
+                  >
                     <tspan fill="var(--md-sys-color-on-surface-variant)">
                       Exports:{" "}
                     </tspan>
