@@ -303,7 +303,7 @@ export function CardPanel() {
               onClick={() => setViewMode(vm.key)}
               aria-label={`${vm.label} view`}
               aria-pressed={filters.viewMode === vm.key}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-label-medium transition-colors"
+              className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 text-label-medium transition-colors"
               style={
                 filters.viewMode === vm.key
                   ? {
@@ -442,7 +442,7 @@ export function CardPanel() {
                           <button
                             onClick={() => openEditSheet(card)}
                             aria-label={`Edit ${card.name}`}
-                            className="p-2 rounded-lg"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2"
                             style={{ color: "var(--md-sys-color-primary)" }}
                           >
                             <Pencil size={16} />
@@ -515,7 +515,7 @@ export function CardPanel() {
                     <button
                       onClick={() => openEditSheet(card)}
                       aria-label={`Edit ${card.name}`}
-                      className="p-2.5 -m-2.5 rounded-lg"
+                      className="-m-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5"
                       style={{ color: "var(--md-sys-color-primary)" }}
                     >
                       <Pencil size={14} />
@@ -571,7 +571,7 @@ export function CardPanel() {
                   <button
                     onClick={() => openEditSheet(card)}
                     aria-label={`Edit ${card.name}`}
-                    className="p-2 -m-1 rounded-lg"
+                    className="-m-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2"
                     style={{ color: "var(--md-sys-color-primary)" }}
                   >
                     <Pencil size={16} />

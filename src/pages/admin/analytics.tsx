@@ -457,7 +457,7 @@ export default function AdminAnalyticsPage() {
             <button
               key={d}
               onClick={() => setDays(d)}
-              className="px-3 py-1.5 rounded-lg text-label-large transition-colors"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 py-1.5 text-label-large transition-colors"
               style={
                 days === d
                   ? {

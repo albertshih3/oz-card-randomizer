@@ -126,7 +126,7 @@ export default function AdminCategoriesPage() {
         </h1>
         <button
           onClick={openCreateSheet}
-          className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
+          className="hidden lg:flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
           style={{
             background: "var(--md-sys-color-primary-container)",
             color: "var(--md-sys-color-on-primary-container)",
@@ -261,7 +261,7 @@ export default function AdminCategoriesPage() {
                 <button
                   onClick={() => openEditSheet(cat)}
                   aria-label={`Edit ${cat.displayName}`}
-                  className="p-2 rounded-xl transition-opacity hover:opacity-70"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-opacity hover:opacity-70"
                   style={{ color: "var(--md-sys-color-primary)" }}
                 >
                   <Pencil size={16} />

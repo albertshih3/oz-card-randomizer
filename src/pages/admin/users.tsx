@@ -184,7 +184,7 @@ export default function AdminUsersPage() {
             </p>
             <button
               onClick={() => setInviteOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
+              className="flex min-h-11 items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
               style={{
                 background: "var(--md-sys-color-primary-container)",
                 color: "var(--md-sys-color-on-primary-container)",

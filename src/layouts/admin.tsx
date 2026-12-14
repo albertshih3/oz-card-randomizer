@@ -100,7 +100,7 @@ export default function AdminLayout() {
             {/* Mobile hamburger — floating, top-left, hidden on desktop */}
             <button
               data-tutorial-id="hamburger-menu"
-              className="lg:hidden fixed top-4 left-4 z-30 p-2 rounded-full shadow-elevation-2"
+              className="lg:hidden fixed top-4 left-4 z-30 flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 shadow-elevation-2"
               onClick={handleMenuToggle}
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
