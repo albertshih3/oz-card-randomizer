@@ -17,6 +17,7 @@ import { REQUIRED_COLLECTION_IDS } from "@/constants/collections";
 import type { Category } from "@/utils/categories";
 import { Trash2, Save, X, AlertCircle } from "lucide-react";
 import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 
 type EditMode = "create" | "edit";
 
@@ -224,7 +225,7 @@ export function CategoryEditSheet({
       onSaved();
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, "save category");
       onError(
         err instanceof CategoryError ? err.message : "Failed to save category.",
       );
@@ -242,7 +243,7 @@ export function CategoryEditSheet({
       onSaved();
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, "delete category");
       onError(
         err instanceof CategoryError
           ? err.message

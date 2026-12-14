@@ -24,6 +24,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { useTutorial } from "@/contexts/tutorial-context";
 import { ModalSurface } from "@/components/m3/modal-surface";
 import { getCategories } from "@/utils/categories";
+import { reportError } from "@/lib/errors";
 import type { Category } from "@/utils/categories";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
 
@@ -246,7 +247,7 @@ export function NavDrawer({ isOpen, onClose }: NavDrawerProps) {
         }
       })
       .catch((err) => {
-        console.error("NavDrawer: failed to load categories", err);
+        reportError(err, "load nav categories");
         if (!cancelled) setIsLoading(false);
       });
     return () => {

@@ -13,6 +13,7 @@ import { CategoryEditSheet } from "@/components/admin/category-edit-sheet";
 import { Switch } from "@heroui/switch";
 import { Plus, Pencil, Tag } from "lucide-react";
 import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 
 export default function AdminCategoriesPage() {
   const { getToken } = useAuth();
@@ -35,6 +36,7 @@ export default function AdminCategoriesPage() {
       const data = await getCategories();
       setCategories(data);
     } catch (err) {
+      reportError(err, "load categories");
       setLoadError(
         err instanceof Error ? err.message : "Failed to load categories",
       );
@@ -65,7 +67,7 @@ export default function AdminCategoriesPage() {
       });
       bumpCategoryRefreshKey();
     } catch (err) {
-      console.error(err);
+      reportError(err, "toggle wildcard eligibility");
       setCategories((prev) =>
         prev.map((c) =>
           c.id === cat.id

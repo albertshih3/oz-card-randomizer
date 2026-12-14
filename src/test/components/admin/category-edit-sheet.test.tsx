@@ -108,7 +108,7 @@ vi.mock("@heroui/input", () => ({
     </div>
   ),
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 vi.mock("@/components/m3/bottom-sheet", () => ({
   BottomSheet: ({
     children,

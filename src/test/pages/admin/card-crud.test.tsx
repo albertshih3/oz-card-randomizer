@@ -133,7 +133,7 @@ vi.mock("@heroui/switch", () => ({
 vi.mock("@/hooks/use-media-query", () => ({
   useMediaQuery: () => false,
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 
 function filterDomProps(
   props: Record<string, unknown>,

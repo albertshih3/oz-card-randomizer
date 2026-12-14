@@ -10,6 +10,7 @@ import { updateDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ensureFirebaseAuth } from "@/lib/firebase-auth";
 import { getCategories } from "@/utils/categories";
+import { reportError } from "@/lib/errors";
 import { readCollections } from "@/utils/cards";
 import type { Category } from "@/utils/categories";
 import {
@@ -115,7 +116,7 @@ export function CardPanel() {
       setCards(Object.values(byCollection).flat());
       setMalformedCount(malformed);
     } catch (err) {
-      console.error("Error fetching cards:", err);
+      reportError(err, "load cards");
       if (isLatest()) setLoadError("Failed to load cards.");
     } finally {
       if (isLatest()) setIsPending(false);
@@ -219,7 +220,7 @@ export function CardPanel() {
         active: !card.active,
       });
     } catch (err) {
-      console.error(err);
+      reportError(err, "toggle card active");
       setActive(card.active);
       setSnackbarMessage("Failed to update card.");
     } finally {

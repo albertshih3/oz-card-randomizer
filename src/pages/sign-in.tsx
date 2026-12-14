@@ -9,6 +9,7 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 
 import { M3Spinner } from "@/components/m3/spinner";
 import { event } from "@/lib/gtag";
+import { extractClerkError } from "@/lib/errors";
 
 const M3_EMPHASIZED_DECELERATE: [number, number, number, number] = [
   0.05, 0.7, 0.1, 1.0,
@@ -52,22 +53,6 @@ function getPanelKey(view: ViewState["view"]): PanelKey {
   if (view === "forgot-code" || view === "forgot-code-error")
     return "forgot-code";
   return "forgot-success";
-}
-
-function extractClerkError(err: unknown): string {
-  if (
-    err !== null &&
-    typeof err === "object" &&
-    "errors" in err &&
-    Array.isArray((err as { errors: unknown[] }).errors) &&
-    (err as { errors: { longMessage?: string }[] }).errors.length > 0
-  ) {
-    return (
-      (err as { errors: { longMessage?: string }[] }).errors[0].longMessage ??
-      "An error occurred. Please try again."
-    );
-  }
-  return "An unexpected error occurred. Please try again.";
 }
 
 function ErrorBanner({ message }: { message: string }) {

@@ -132,7 +132,7 @@ vi.mock("@heroui/switch", () => ({
 vi.mock("@/hooks/use-media-query", () => ({
   useMediaQuery: () => false, // desktop mode
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 
 // Helper to filter non-DOM props from motion mock
 function filterDomProps(
