@@ -283,7 +283,11 @@ write production data.
 `"production"` only when `VERCEL_ENV === "production"`, otherwise the
 `VERCEL_ENV` value (`"preview"`) or `"development"`. `firestore.rules` requires
 `request.auth.token.env == "production"` on every write path; reads are
-unchanged, so **previews are now read-only against production**.
+unchanged, so **previews are now read-only against production**. API writes that
+go through the Firebase Admin SDK (which bypasses rules) are refused outside
+production too: `/api/categories/delete` answers 403 before touching Firestore
+when `VERCEL_ENV !== "production"`. Clerk-only routes act on the environment's own
+Clerk instance and are unchanged.
 
 **Deployment order:** deploy the API first, then `firestore.rules`. Rules that
 require `env` before the API mints it deny every write, because existing tokens

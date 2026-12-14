@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getFirestore, type DocumentReference } from "firebase-admin/firestore";
 import { requireApproved } from "../_auth.js";
+import { deploymentEnvironment } from "../auth/firebase-token.js";
 import { getFirebaseAdminApp } from "../_firebase-admin.js";
 import { readJsonObject } from "../_http.js";
 
@@ -43,6 +44,15 @@ export default async function handler(
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     res.status(405).end();
+    return;
+  }
+
+  // This route deletes with the Admin SDK, which bypasses firestore.rules.
+  // Previews share the production project, so they must not reach it at all.
+  if (deploymentEnvironment() !== "production") {
+    res
+      .status(403)
+      .json({ error: "This deployment is read-only against production data." });
     return;
   }
 

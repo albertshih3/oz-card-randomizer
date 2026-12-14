@@ -83,6 +83,22 @@ describe("POST /api/categories/delete", () => {
     state.count = 0;
     state.countFails = false;
     vi.mocked(requireApproved).mockClear();
+    vi.stubEnv("VERCEL_ENV", "production");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("refuses to write from a non-production deployment", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const { res, result } = makeRes();
+    await handler(makeReq("disney"), res);
+    expect(result.status).toBe(403);
+    expect(result.body).toEqual({
+      error: "This deployment is read-only against production data.",
+    });
+    expect(ops).toEqual([]);
   });
 
   it("does nothing when the guard refuses", async () => {
