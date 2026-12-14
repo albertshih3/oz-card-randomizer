@@ -6,6 +6,26 @@ Session changelog. Append a new entry at the top of the Changelog section after 
 
 ## Changelog
 
+### 2026-12-14 — Maintenance & UX pass (v3.4.x maintenance branch)
+
+**Branch**: `chore/maintenance-2026-12`
+
+#### What was achieved
+
+Completed the December 2026 maintenance and UX audit pass across three workstreams (dependencies, security, maintenance/UI/UX), landing separately on child branches that merge into `chore/maintenance-2026-12`.
+
+- **Dependencies**: refreshed in-range packages (Vite 8.4, Vitest 5.1, framer-motion 15, Clerk 6.22, Firebase 13.5, firebase-admin 14.6, Vercel CLI 69, `@vercel/node` 40), removed `tailwind-merge` and dead template code, synced lockfile name/version to `oz-card-randomizer` 3.4.2.
+- **Errors and observability**: `extractClerkError` moved from `sign-in.tsx` to `src/lib/errors.ts`; added `reportError(err, context)` which logs to the console and sends a non-fatal GA4 `exception` (description capped at 100 chars, Clerk messages redacted to code only); admin and public catch sites now use it, and user-facing errors use plain-language copy.
+- **UI/UX**: fixed viewport zoom, collection badge contrast (WCAG AA light/dark pairs), analytics date off-by-one, one `h1` per admin page, navbar list markup, HeroUI muted-token contrast, mobile admin default view and 44px touch targets, keyboard/tap-accessible analytics chart with data-table fallback, brand-navy sign-in with M3 type utilities, dark-mode logo, OS-aware pre-paint theme script, WebP/JPG sign-in background, underlined About links and solid focus rings, required feedback field, logo favicon, no-wrap primary button labels, and M3 motion easing tokens.
+- **Tooling/docs**: root config typecheck (`tsconfig.node.json`), dead `@heroui/button` mocks removed, CI runs `npm run verify`, docs refreshed (README structure, AGENT context, CLAUDE button/error rules).
+
+#### Notes
+
+- `extractClerkError` now lives in `src/lib/errors.ts` (not `account-panel.tsx` or `sign-in.tsx`).
+- `reportError` is the single reporting path for caught errors; GA4 exception descriptions never include raw Clerk message text or exceed 100 characters.
+
+---
+
 ### 2026-03-24 — Post-Review Hardening (documentation update)
 
 **Branch**: `development`
@@ -23,7 +43,7 @@ Ran a structured code review across all uncommitted changes in the OAK-58/59/81/
 
 **Frontend hardening (`src/`)**:
 
-- `src/components/admin/account-panel.tsx`: Added `extractClerkError` helper (same duck-type pattern as `sign-in.tsx`); changed `useEffect` dependency from `[user]` to `[user?.id]` to prevent spurious field resets during Clerk background polling; added initials fallback avatar when `user.imageUrl` is absent.
+- `src/components/admin/account-panel.tsx`: Added `extractClerkError` helper (same duck-type pattern as `sign-in.tsx`; later moved to `src/lib/errors.ts` — see the 2026-12-14 entry); changed `useEffect` dependency from `[user]` to `[user?.id]` to prevent spurious field resets during Clerk background polling; added initials fallback avatar when `user.imageUrl` is absent.
 - `src/utils/admin-api.ts`: Added `Array.isArray(body)` runtime shape validation in `listUsers` before returning the response.
 - `src/pages/admin/users.tsx`: Added null `getToken()` handling in `fetchUsers` and `handleInvite`; added inline comment on fire-and-forget `fetchUsers()` call after successful invite.
 
@@ -34,7 +54,7 @@ Ran a structured code review across all uncommitted changes in the OAK-58/59/81/
 #### Key patterns established this session
 
 - `APP_URL` (plain server env var) is the correct redirect URL source in Vercel serverless functions — set this in Vercel project settings for preview/staging. `VITE_APP_URL` is unreliable in the Node runtime.
-- `extractClerkError(err: unknown): string` is the established pattern for surfacing human-readable Clerk API error messages. Use it in any future component that catches Clerk errors.
+- `extractClerkError(err: unknown): string` is the established pattern for surfacing human-readable Clerk API error messages (now exported from `src/lib/errors.ts`, see the 2026-12-14 entry). Use it in any future component that catches Clerk errors.
 - `[user?.id]` not `[user]` as the `useEffect` dependency when initializing form state from a Clerk user object.
 
 #### Documentation changes this session
