@@ -40,7 +40,9 @@ and exporting packs is unaffected throughout.
    `scripts/migrate-categories.mjs` (preview) and review it, then `--apply`, then
    `npx firebase deploy --only firestore:rules --project <id>`. The preview counts
    every collection, and `--apply` stops if any has no category, because the rules
-   would hide it. Rules before migration breaks the public catalog.
+   would hide it. Rules before migration breaks the public catalog. The rules now
+   also require the `env = "production"` claim, so the API that mints it must be
+   live first (Batch K).
 7. **Follow up:** add a TTL policy on `rateLimits.expiresAt`; check the browser
    console on preview for CSP report-only violations, correct the allowed origins,
    then enforce the CSP (no report endpoint is configured); turn
@@ -264,6 +266,31 @@ the parent depends on a version range that contains no patched release.
 
 `@vercel/express`, `@vercel/koa` and `@vercel/next` appear only because the CLI
 ships every framework adapter; this project imports none of them.
+
+## Batch K — security hardening (December 2026)
+
+Supersedes the relevant parts of Batches B, C, and I; see each item below.
+
+### Environment scoping of Firebase sessions
+
+Preview and Development share the production Firebase project and the same
+`FIREBASE_SERVICE_ACCOUNT_JSON` (verified in Vercel: the variable is present in
+all three environments), and previews authenticate against the test Clerk
+instance. A production-signed session minted by a preview was therefore able to
+write production data.
+
+`/api/auth/firebase-token` now puts `env` in the custom-token claims:
+`"production"` only when `VERCEL_ENV === "production"`, otherwise the
+`VERCEL_ENV` value (`"preview"`) or `"development"`. `firestore.rules` requires
+`request.auth.token.env == "production"` on every write path; reads are
+unchanged, so **previews are now read-only against production**.
+
+**Deployment order:** deploy the API first, then `firestore.rules`. Rules that
+require `env` before the API mints it deny every write, because existing tokens
+have no `env` claim. Once the API is live, an admin's token picks up the claim on
+its next fetch; the client re-fetches when its 15-minute `approvedUntil` lease is
+within 60 seconds of expiry, so a write can fail for at most one lease after the
+rules deploy. Reloading the page also re-fetches immediately.
 
 ## Runtime note
 

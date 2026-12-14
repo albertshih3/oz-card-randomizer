@@ -184,4 +184,26 @@ describe("POST /api/auth/firebase-token", () => {
     await tokenHandler(makeReq("t"), res);
     expect(state.status).toBe(503);
   });
+
+  it.each([
+    ["production", "production"],
+    ["preview", "preview"],
+    ["development", "development"],
+  ])("claims env %s as %s", async (vercelEnv, expected) => {
+    vi.stubEnv("VERCEL_ENV", vercelEnv);
+    const { res, state } = makeRes();
+    await tokenHandler(makeReq("t"), res);
+    expect(state.status).toBe(200);
+    const [, claims] = mockCreateCustomToken.mock.calls[0];
+    expect(claims.env).toBe(expected);
+  });
+
+  it("claims development when VERCEL_ENV is unset", async () => {
+    delete process.env.VERCEL_ENV;
+    const { res, state } = makeRes();
+    await tokenHandler(makeReq("t"), res);
+    expect(state.status).toBe(200);
+    const [, claims] = mockCreateCustomToken.mock.calls[0];
+    expect(claims.env).toBe("development");
+  });
 });

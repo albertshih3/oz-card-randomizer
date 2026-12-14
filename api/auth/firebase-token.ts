@@ -10,6 +10,16 @@ import { createCustomToken } from "../_firebase-admin.js";
  */
 export const APPROVAL_LEASE_SECONDS = 15 * 60;
 
+/**
+ * Preview deployments share production Firebase, so the environment a token was
+ * minted in travels in its claims and firestore.rules only accepts writes from
+ * "production". Anything else (preview, development, unset) is read-only.
+ */
+export function deploymentEnvironment(): string {
+  if (process.env.VERCEL_ENV === "production") return "production";
+  return process.env.VERCEL_ENV ?? "development";
+}
+
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
@@ -32,7 +42,11 @@ export default async function handler(
   try {
     const approvedUntil =
       Math.floor(Date.now() / 1000) + APPROVAL_LEASE_SECONDS;
-    const token = createCustomToken(userId, { approved: true, approvedUntil });
+    const token = createCustomToken(userId, {
+      approved: true,
+      approvedUntil,
+      env: deploymentEnvironment(),
+    });
     res.status(200).json({ token, approvedUntil });
   } catch (err) {
     console.error("[POST /api/auth/firebase-token]", err);
