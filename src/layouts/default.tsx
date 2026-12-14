@@ -115,7 +115,7 @@ function AnimatedAnnouncementLink({
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     isPressedRef.current = true;
     element.style.transition =
-      "border-radius 100ms cubic-bezier(0.4, 0, 1, 1), transform 100ms cubic-bezier(0.4, 0, 1, 1)";
+      "border-radius 100ms cubic-bezier(0.3, 0, 1, 1), transform 100ms cubic-bezier(0.3, 0, 1, 1)";
     element.style.borderRadius = "14px";
     element.style.transform = "scale(0.97)";
   };
@@ -129,7 +129,7 @@ function AnimatedAnnouncementLink({
     isPressedRef.current = false;
     const element = event.currentTarget;
     element.style.transition =
-      "border-radius 400ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1)";
+      "border-radius 400ms cubic-bezier(0.05, 0.7, 0.1, 1), transform 400ms cubic-bezier(0.05, 0.7, 0.1, 1)";
     element.style.borderRadius = "";
     element.style.transform = "";
   };

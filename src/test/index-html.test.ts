@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
@@ -19,5 +19,13 @@ describe("index.html", () => {
     expect(head.indexOf("/theme-init.js")).toBeLessThan(
       head.indexOf('rel="stylesheet"'),
     );
+  });
+
+  it("uses a single favicon from the app logo", () => {
+    const iconLinks = html.match(/<link[^>]*rel="icon"[^>]*>/g) ?? [];
+    expect(iconLinks).toHaveLength(1);
+    expect(iconLinks[0]).toContain('href="/logo.png"');
+    expect(html).not.toContain("vite.svg");
+    expect(existsSync(resolve(process.cwd(), "public/vite.svg"))).toBe(false);
   });
 });

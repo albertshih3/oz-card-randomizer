@@ -13,6 +13,24 @@ test("About links are underlined by default", async ({ page }) => {
   }
 });
 
+test("Generate pack stays on one line on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const button = page.getByRole("button", {
+    name: "Generate pack",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  await expect(button).toHaveCSS("white-space", "nowrap");
+  const metrics = await button.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  expect(metrics.height).toBeLessThanOrEqual(60);
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+});
+
 test("feedback message field is marked required", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Feedback" }).click();

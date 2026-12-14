@@ -243,7 +243,7 @@ export default function IndexPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:min-w-[340px]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:min-w-[420px]">
             <M3Button
               variant="filled"
               isLoading={loading}
@@ -253,7 +253,7 @@ export default function IndexPage() {
                 handleGenerateSinglePack();
               }}
               size="lg"
-              className="min-h-14 w-full"
+              className="min-h-14 w-full whitespace-nowrap"
               startContent={!loading && <PackageOpen className="w-5 h-5" />}
             >
               Generate pack
@@ -265,7 +265,7 @@ export default function IndexPage() {
               spinner={<M3Spinner size="sm" color="currentColor" />}
               onPress={handleOpenModal}
               size="lg"
-              className="min-h-14 w-full"
+              className="min-h-14 w-full whitespace-nowrap"
               startContent={!loading && <FileSpreadsheet className="w-5 h-5" />}
             >
               Export packs
