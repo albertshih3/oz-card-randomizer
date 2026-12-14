@@ -1,8 +1,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getFirestore, type DocumentReference } from "firebase-admin/firestore";
 import { requireApproved } from "../_auth.js";
+import { deploymentEnvironment } from "../_env.js";
 import { getFirebaseAdminApp } from "../_firebase-admin.js";
-import { readJsonObject } from "../_http.js";
+import { noStore, readJsonObject } from "../_http.js";
 
 /** Pack generation depends on these. Mirrors COLLECTION_IDS in src/constants. */
 const REQUIRED_CATEGORIES = new Set([
@@ -38,11 +39,20 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     res.status(405).end();
+    return;
+  }
+
+  // This route deletes with the Admin SDK, which bypasses firestore.rules.
+  // Previews share the production project, so they must not reach it at all.
+  if (deploymentEnvironment() !== "production") {
+    res
+      .status(403)
+      .json({ error: "This deployment is read-only against production data." });
     return;
   }
 

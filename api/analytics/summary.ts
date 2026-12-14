@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { BetaAnalyticsDataClient, protos } from "@google-analytics/data";
 import { requireApproved } from "../_auth.js";
+import { noStore } from "../_http.js";
 import { enforceRateLimit } from "../_rate-limit.js";
 
 interface DayEntry {
@@ -101,6 +102,10 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
+  // Admin analytics must never land in a shared browser cache, including on the
+  // 401/405 paths.
+  noStore(res);
+
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     res.status(405).end();
@@ -255,7 +260,6 @@ export default async function handler(
         exports: priorEventTotals.download,
       },
     };
-    res.setHeader("Cache-Control", "private, max-age=300");
     res.status(200).json(response);
   } catch (err) {
     console.error("[GET /api/analytics/summary]", err);

@@ -19,7 +19,11 @@ import {
 const hoursFromNow = (hours: number) =>
   Math.floor(Date.now() / 1000) + hours * 3600;
 
-const LIVE_LEASE = { approved: true, approvedUntil: hoursFromNow(1) };
+const LIVE_LEASE = {
+  approved: true,
+  approvedUntil: hoursFromNow(1),
+  env: "production",
+};
 const CARD = { name: "Lion", number: "12", active: true };
 
 let env: RulesTestEnvironment;
@@ -33,6 +37,22 @@ const revoked = () =>
     .authenticatedContext("revoked", {
       approved: true,
       approvedUntil: hoursFromNow(-1),
+      env: "production",
+    })
+    .firestore();
+const preview = () =>
+  env
+    .authenticatedContext("preview", {
+      approved: true,
+      approvedUntil: hoursFromNow(1),
+      env: "preview",
+    })
+    .firestore();
+const noEnv = () =>
+  env
+    .authenticatedContext("noEnv", {
+      approved: true,
+      approvedUntil: hoursFromNow(1),
     })
     .firestore();
 
@@ -150,6 +170,49 @@ describe("write authorization", () => {
     await assertFails(addDoc(collection(approved(), "unknown"), CARD));
     await assertFails(
       setDoc(doc(approved(), "approvals", "plain"), { ok: true }),
+    );
+  });
+});
+
+describe("environment scoping", () => {
+  it("allows an approved production session to write", async () => {
+    await assertSucceeds(addDoc(collection(approved(), "disney"), CARD));
+  });
+
+  it("lets a preview session read but not write", async () => {
+    await assertSucceeds(getDocs(collection(preview(), "disney")));
+    await assertFails(addDoc(collection(preview(), "disney"), CARD));
+    await assertFails(
+      updateDoc(doc(preview(), "disney", "card1"), { active: false }),
+    );
+    await assertFails(deleteDoc(doc(preview(), "disney", "card1")));
+    await assertFails(
+      setDoc(doc(preview(), "categories", "newset"), {
+        name: "newset",
+        displayName: "New",
+        isWildcardEligible: false,
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(preview(), "categories", "disney"), {
+        isWildcardEligible: false,
+      }),
+    );
+  });
+
+  it("denies a write when the env claim is missing", async () => {
+    await assertFails(addDoc(collection(noEnv(), "disney"), CARD));
+    await assertFails(
+      setDoc(doc(noEnv(), "categories", "newset"), {
+        name: "newset",
+        displayName: "New",
+        isWildcardEligible: false,
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(noEnv(), "categories", "disney"), {
+        isWildcardEligible: false,
+      }),
     );
   });
 });
