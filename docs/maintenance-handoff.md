@@ -197,8 +197,10 @@ Firefox 128. Two intended visual changes remain: slightly different orange badge
 This pass supersedes the Batch D versions for Motion (15), Vercel CLI (69),
 `@vercel/node` (40), Lucide (1.91) and the rest of the in-range refresh.
 
-- Every non-held range now points at the latest release in its current major line,
-  then `@vercel/node` 30→40, `vercel` 65→69, and `framer-motion` 14→15 as majors.
+- Every range now points at the current latest, except the documented holds
+  (`eslint` and `@eslint/js` 9.x, `typescript` 6.0.x, `@heroui/*` v2, and the
+  `xlsx` tarball), then `@vercel/node` 30→40, `vercel` 65→69,
+  `framer-motion` 14→15 and `@testing-library/jest-dom` 7→8 as majors.
 - Motion 15 writes SVG geometry as CSS (`x`/`y` become a transform, `width`/`height`
   become style) and marks exiting `AnimatePresence` children `inert`. The tutorial
   spotlight still masks correctly: the hole tracks the target plus its 8px padding,
