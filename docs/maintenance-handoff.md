@@ -286,7 +286,10 @@ write production data.
 unchanged, so **previews are now read-only against production**. API writes that
 go through the Firebase Admin SDK (which bypasses rules) are refused outside
 production too: `/api/categories/delete` answers 403 before touching Firestore
-when `VERCEL_ENV !== "production"`. Clerk-only routes act on the environment's own
+when `VERCEL_ENV !== "production"`. Previews still write their own
+environment-scoped `rateLimits` documents in the shared project (every limiter
+bucket and key is prefixed with `deploymentEnvironment()`), so they cannot spend
+production rate-limit allowances. Clerk-only routes act on the environment's own
 Clerk instance and are unchanged.
 
 **Deployment order:** deploy the API first, then `firestore.rules`. Rules that
