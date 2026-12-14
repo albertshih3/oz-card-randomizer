@@ -55,6 +55,22 @@ describe("AdminAnalyticsPage — OAK-95", () => {
     expect(progress).toHaveAttribute("data-visible", "true");
   });
 
+  it("keeps heading order at h1 then h2 for the chart section", async () => {
+    render(<AdminAnalyticsPage />);
+    await waitFor(() =>
+      expect(screen.getByText("Active Users")).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Analytics" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: /pack generations & exports/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("renders 4 metric card titles when data loads", async () => {
     render(<AdminAnalyticsPage />);
     await waitFor(() =>

@@ -157,6 +157,13 @@ beforeEach(() => {
 });
 
 describe("AdminUsersPage — OAK-59", () => {
+  it("renders a level-1 page heading", async () => {
+    render(<AdminUsersPage />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /users/i }),
+    ).toBeInTheDocument();
+  });
+
   it("renders user list from mocked listUsers", async () => {
     mockListUsers.mockResolvedValueOnce([
       {

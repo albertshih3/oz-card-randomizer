@@ -512,7 +512,7 @@ export default function AdminAnalyticsPage() {
           className="rounded-3xl p-6 shadow-elevation-1"
           style={{ background: "var(--md-sys-color-surface)" }}
         >
-          <h3 className="text-title-medium mb-4">Pack Generations & Exports</h3>
+          <h2 className="text-title-medium mb-4">Pack Generations & Exports</h2>
           <BarChart series={summary.series} />
         </div>
       )}

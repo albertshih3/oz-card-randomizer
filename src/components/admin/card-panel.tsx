@@ -254,6 +254,13 @@ export function CardPanel() {
     <div className="flex flex-col h-full">
       <LinearProgress visible={isPending} className="mb-3" />
 
+      <h1
+        className="text-headline-large mb-4"
+        style={{ color: "var(--md-sys-color-on-surface)" }}
+      >
+        Cards
+      </h1>
+
       {/* Header toolbar */}
       <div
         data-tutorial-id="card-toolbar"

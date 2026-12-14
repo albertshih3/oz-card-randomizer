@@ -61,6 +61,14 @@ describe("CardPanel data races", () => {
     filters.selectedCategory = "a";
   });
 
+  it("renders a level-1 page heading", async () => {
+    readCollections.mockResolvedValueOnce(result());
+    render(<CardPanel />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: /cards/i }),
+    ).toBeInTheDocument();
+  });
+
   it("ignores a slow response for a category no longer selected", async () => {
     let resolveFirst = (_: unknown) => {};
     readCollections.mockImplementationOnce(

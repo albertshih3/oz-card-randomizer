@@ -107,16 +107,23 @@ export default function AdminCategoriesPage() {
       <LinearProgress visible={isPending} className="mb-3" />
 
       <div
-        className="flex items-center justify-between mb-3"
+        className="flex items-center justify-between mb-4"
         style={{ minHeight: "2rem" }}
       >
-        <p
-          className="text-label-medium uppercase tracking-widest"
-          style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+        <h1
+          className="text-headline-large"
+          style={{ color: "var(--md-sys-color-on-surface)" }}
         >
           Categories
-          {!isPending && categories.length > 0 && ` · ${categories.length}`}
-        </p>
+          {!isPending && categories.length > 0 && (
+            <span
+              className="text-title-medium ml-2"
+              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+            >
+              · {categories.length}
+            </span>
+          )}
+        </h1>
         <button
           onClick={openCreateSheet}
           className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"

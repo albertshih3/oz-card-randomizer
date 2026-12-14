@@ -106,6 +106,13 @@ beforeEach(() => {
 });
 
 describe("AdminCategoriesPage — OAK-104", () => {
+  it("renders a level-1 page heading", async () => {
+    render(<AdminCategoriesPage />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /categories/i }),
+    ).toBeInTheDocument();
+  });
+
   it("renders category list after load", async () => {
     render(<AdminCategoriesPage />);
     await waitFor(() =>
