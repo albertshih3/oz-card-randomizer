@@ -59,4 +59,30 @@ describe("reportError", () => {
       fatal: false,
     });
   });
+
+  it("truncates the GA4 description to 100 characters", () => {
+    reportError(new Error("x".repeat(500)), "context");
+
+    const { description } = exception.mock.calls[0][0];
+    expect(description).toHaveLength(100);
+    expect(description.startsWith("context: Error: ")).toBe(true);
+  });
+
+  it("does not send Clerk message text that may contain user data", () => {
+    const clerkError = {
+      errors: [
+        {
+          code: "form_identifier_not_found",
+          longMessage: "Could not find user alice@example.com.",
+        },
+      ],
+    };
+
+    reportError(clerkError, "sign in");
+
+    const { description } = exception.mock.calls[0][0];
+    expect(description).toContain("sign in");
+    expect(description).toContain("form_identifier_not_found");
+    expect(description).not.toContain("alice@example.com");
+  });
 });
