@@ -10,6 +10,8 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
+  res.setHeader("Cache-Control", "private, no-store");
+
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     res.status(405).end();
@@ -21,8 +23,6 @@ export default async function handler(
   } catch {
     return;
   }
-
-  res.setHeader("Cache-Control", "private, no-store");
 
   try {
     const users: User[] = [];

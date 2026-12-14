@@ -324,6 +324,12 @@ and analytics/summary.
 `readJsonObject` now measures the parsed body as well as `Content-Length`, so a
 chunked request that omits the header still gets a 413 above 16 KB.
 
+### Response caching
+
+Every API handler now sets `Cache-Control: private, no-store` as its first action,
+so 405/401/403/429/5xx responses and the admin analytics summary are never stored
+in a browser or shared cache. Analytics previously used `private, max-age=300`.
+
 ## Runtime note
 
 Do not import `firebase-admin/auth` in `api/`. Its `jwks-rsa` dependency `require()`s

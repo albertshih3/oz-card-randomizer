@@ -42,13 +42,18 @@ interface MockRes {
   res: VercelResponse;
   getStatusCode: () => number;
   getBody: () => unknown;
+  getHeaders: () => Record<string, string>;
 }
 
 function makeRes(): MockRes {
   let statusCode = 200;
   let body: unknown = null;
+  const headers: Record<string, string> = {};
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       statusCode = code;
       return res;
@@ -63,6 +68,7 @@ function makeRes(): MockRes {
     res,
     getStatusCode: () => statusCode,
     getBody: () => body,
+    getHeaders: () => headers,
   };
 }
 
@@ -90,6 +96,25 @@ describe("api/analytics/summary handler", () => {
     const mock = makeRes();
     await handler(makeReq({ headers: {} }), mock.res);
     expect(mock.getStatusCode()).toBe(401);
+  });
+
+  it("marks an error response no-store", async () => {
+    const mock = makeRes();
+    await handler(makeReq({ headers: {} }), mock.res);
+    expect(mock.getStatusCode()).toBe(401);
+    expect(mock.getHeaders()["Cache-Control"]).toBe("private, no-store");
+  });
+
+  it("marks a successful response no-store", async () => {
+    mockVerifyToken.mockResolvedValueOnce({ sub: "user_123" });
+    mockRunReport.mockResolvedValue([{ rows: [] }]);
+    const mock = makeRes();
+    await handler(
+      makeReq({ headers: { authorization: "Bearer validtoken" } }),
+      mock.res,
+    );
+    expect(mock.getStatusCode()).toBe(200);
+    expect(mock.getHeaders()["Cache-Control"]).toBe("private, no-store");
   });
 
   it("returns 401 when verifyToken throws", async () => {

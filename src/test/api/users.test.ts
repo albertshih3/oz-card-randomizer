@@ -42,13 +42,18 @@ interface MockRes {
   res: VercelResponse;
   getStatusCode: () => number;
   getBody: () => unknown;
+  getHeaders: () => Record<string, string>;
 }
 
 function makeRes(): MockRes {
   let statusCode = 200;
   let body: unknown = null;
+  const headers: Record<string, string> = {};
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       statusCode = code;
       return res;
@@ -63,6 +68,7 @@ function makeRes(): MockRes {
     res,
     getStatusCode: () => statusCode,
     getBody: () => body,
+    getHeaders: () => headers,
   };
 }
 
@@ -82,6 +88,17 @@ describe("api/users handlers", () => {
     const mock = makeRes();
     await listHandler(makeReq({ headers: {} }), mock.res);
     expect(mock.getStatusCode()).toBe(401);
+  });
+
+  it("sets no-store before auth so error responses are not cached", async () => {
+    const methodMock = makeRes();
+    await listHandler(makeReq({ method: "POST" }), methodMock.res);
+    expect(methodMock.getHeaders()["Cache-Control"]).toBe("private, no-store");
+
+    const authMock = makeRes();
+    await listHandler(makeReq({ headers: {} }), authMock.res);
+    expect(authMock.getStatusCode()).toBe(401);
+    expect(authMock.getHeaders()["Cache-Control"]).toBe("private, no-store");
   });
 
   it("returns 401 when verifyToken throws", async () => {

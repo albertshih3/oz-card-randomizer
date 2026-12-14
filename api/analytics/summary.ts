@@ -101,6 +101,10 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
+  // Admin analytics must never land in a shared browser cache, including on the
+  // 401/405 paths.
+  res.setHeader("Cache-Control", "private, no-store");
+
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     res.status(405).end();
@@ -255,7 +259,6 @@ export default async function handler(
         exports: priorEventTotals.download,
       },
     };
-    res.setHeader("Cache-Control", "private, max-age=300");
     res.status(200).json(response);
   } catch (err) {
     console.error("[GET /api/analytics/summary]", err);
