@@ -39,13 +39,18 @@ interface MockRes {
   res: VercelResponse;
   getStatusCode: () => number;
   getBody: () => unknown;
+  getHeaders: () => Record<string, string>;
 }
 
 function makeRes(): MockRes {
   let statusCode = 200;
   let body: unknown = null;
+  const headers: Record<string, string> = {};
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       statusCode = code;
       return res;
@@ -60,6 +65,7 @@ function makeRes(): MockRes {
     res,
     getStatusCode: () => statusCode,
     getBody: () => body,
+    getHeaders: () => headers,
   };
 }
 
@@ -194,6 +200,16 @@ describe("POST /api/feedback hardening", () => {
   it("rejects a non-JSON content type", async () => {
     const mock = await post({ headers: { "content-type": "text/plain" } });
     expect(mock.getStatusCode()).toBe(415);
+  });
+
+  it("marks success and error responses no-store from the start", async () => {
+    const success = await post({ body: valid });
+    expect(success.getStatusCode()).toBe(200);
+    expect(success.getHeaders()["Cache-Control"]).toBe("private, no-store");
+
+    const error = await post({ method: "GET" });
+    expect(error.getStatusCode()).toBe(405);
+    expect(error.getHeaders()["Cache-Control"]).toBe("private, no-store");
   });
 
   it("rejects an oversized request", async () => {
