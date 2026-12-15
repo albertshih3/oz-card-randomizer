@@ -8,9 +8,9 @@ import {
 import type { Category } from "@/utils/categories";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
 import { M3Button } from "@/components/m3/button";
-import { LinearProgress } from "@/components/m3/linear-progress";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { CategoryEditSheet } from "@/components/admin/category-edit-sheet";
 import { Switch } from "@heroui/switch";
 import { Plus, Pencil, Tag } from "lucide-react";
@@ -52,6 +52,7 @@ export default function AdminCategoriesPage() {
   }, [fetchCategories]);
 
   const showSkeleton = !hasLoaded && !loadError;
+  useAdminProgress((isPending && hasLoaded) || togglingIds.size > 0);
 
   // One write per category at a time, so a late failure cannot undo a later one.
   const handleToggleWildcard = async (cat: Category) => {
@@ -108,8 +109,6 @@ export default function AdminCategoriesPage() {
 
   return (
     <div>
-      <LinearProgress visible={isPending} className="mb-3" />
-
       <div
         className="flex items-center justify-between mb-4"
         style={{ minHeight: "2rem" }}

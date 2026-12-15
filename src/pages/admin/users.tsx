@@ -3,9 +3,9 @@ import { useAuth } from "@clerk/react";
 import { M3Button } from "@/components/m3/button";
 import { Input } from "@heroui/input";
 import { Modal, ModalContent, ModalHeader, ModalBody } from "@heroui/modal";
-import { LinearProgress } from "@/components/m3/linear-progress";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { BottomSheet } from "@/components/m3/bottom-sheet";
 import { M3Spinner } from "@/components/m3/spinner";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -119,6 +119,7 @@ export default function AdminUsersPage() {
   }, [fetchUsers]);
 
   const showSkeleton = !hasLoaded && !loadError;
+  useAdminProgress(isLoading && hasLoaded);
 
   useEffect(() => {
     if (!inviteOpen) {
@@ -203,8 +204,6 @@ export default function AdminUsersPage() {
               Invite
             </M3Button>
           </div>
-
-          <LinearProgress visible={isLoading} className="mb-2" />
 
           {showSkeleton && (
             <LoadingSkeleton

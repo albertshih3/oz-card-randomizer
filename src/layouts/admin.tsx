@@ -9,6 +9,8 @@ import { Menu } from "lucide-react";
 import { NavDrawer } from "@/components/admin/nav-drawer";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { AdminFiltersProvider } from "@/contexts/admin-filters-context";
+import { AdminProgressProvider } from "@/contexts/admin-progress-context";
+import { AdminProgressSlot } from "@/components/admin/admin-progress-slot";
 import { TutorialProvider } from "@/contexts/tutorial-context";
 import { TutorialOverlay } from "@/components/admin/tutorial";
 import { NotApproved } from "@/components/admin/not-approved";
@@ -88,45 +90,48 @@ export default function AdminLayout() {
   return (
     <TutorialProvider>
       <AdminFiltersProvider>
-        <div
-          className="flex h-screen overflow-hidden"
-          style={{ background: "var(--md-sys-color-background)" }}
-        >
-          <NavDrawer isOpen={drawerOpen} onClose={handleDrawerClose} />
-          <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-            {/* Mobile hamburger — floating, top-left, hidden on desktop */}
-            <button
-              data-tutorial-id="hamburger-menu"
-              className="lg:hidden fixed top-4 left-4 z-30 flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 shadow-elevation-2"
-              onClick={handleMenuToggle}
-              aria-label="Open navigation menu"
-              aria-expanded={drawerOpen}
-              aria-controls="admin-nav-drawer"
-              style={{
-                background: "var(--md-sys-color-surface)",
-                color: "var(--md-sys-color-on-surface)",
-              }}
-            >
-              <Menu size={22} />
-            </button>
-            <main className="flex-1 overflow-y-auto">
-              {/*
+        <AdminProgressProvider>
+          <div
+            className="flex h-screen overflow-hidden"
+            style={{ background: "var(--md-sys-color-background)" }}
+          >
+            <NavDrawer isOpen={drawerOpen} onClose={handleDrawerClose} />
+            <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+              {/* Mobile hamburger — floating, top-left, hidden on desktop */}
+              <button
+                data-tutorial-id="hamburger-menu"
+                className="lg:hidden fixed top-4 left-4 z-30 flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 shadow-elevation-2"
+                onClick={handleMenuToggle}
+                aria-label="Open navigation menu"
+                aria-expanded={drawerOpen}
+                aria-controls="admin-nav-drawer"
+                style={{
+                  background: "var(--md-sys-color-surface)",
+                  color: "var(--md-sys-color-on-surface)",
+                }}
+              >
+                <Menu size={22} />
+              </button>
+              <main className="relative flex-1 overflow-y-auto">
+                <AdminProgressSlot />
+                {/*
                 The Suspense and error boundaries live below the shell on
                 purpose: a route chunk that is slow or fails must not suspend
                 or replace the drawer and the tour, which would leave the tour
                 overlay on screen with no way to dismiss it.
               */}
-              <PageTransition className="p-6 pt-16 lg:pt-6 min-h-full">
-                <ErrorBoundary fallback={routeErrorFallback}>
-                  <Suspense fallback={routeLoadingFallback}>
-                    <Outlet />
-                  </Suspense>
-                </ErrorBoundary>
-              </PageTransition>
-            </main>
+                <PageTransition className="p-6 pt-16 lg:pt-6 min-h-full">
+                  <ErrorBoundary fallback={routeErrorFallback}>
+                    <Suspense fallback={routeLoadingFallback}>
+                      <Outlet />
+                    </Suspense>
+                  </ErrorBoundary>
+                </PageTransition>
+              </main>
+            </div>
+            <TutorialOverlay />
           </div>
-          <TutorialOverlay />
-        </div>
+        </AdminProgressProvider>
       </AdminFiltersProvider>
     </TutorialProvider>
   );

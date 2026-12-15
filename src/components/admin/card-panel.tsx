@@ -19,9 +19,9 @@ import {
 } from "@/constants/collections";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
 import type { ViewMode } from "@/hooks/use-admin-filters";
-import { LinearProgress } from "@/components/m3/linear-progress";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { CardEditSheet } from "@/components/admin/card-edit-sheet";
 import { CollectionBadge } from "@/components/collection-badge";
 import {
@@ -248,6 +248,7 @@ export function CardPanel() {
   };
 
   const showSkeleton = !hasLoaded && !loadError;
+  useAdminProgress((isPending && hasLoaded) || togglingKeys.size > 0);
 
   const viewModes: { key: ViewMode; label: string; icon: React.ReactNode }[] = [
     { key: "table", label: "Table", icon: <Table2 size={16} /> },
@@ -257,8 +258,6 @@ export function CardPanel() {
 
   return (
     <div className="flex flex-col h-full">
-      <LinearProgress visible={isPending} className="mb-3" />
-
       <h1
         className="text-headline-large mb-4"
         style={{ color: "var(--md-sys-color-on-surface)" }}

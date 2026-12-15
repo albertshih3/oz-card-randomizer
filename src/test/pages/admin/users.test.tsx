@@ -119,7 +119,9 @@ vi.mock("@heroui/table", () => ({
   ),
 }));
 vi.mock("@/components/m3/linear-progress", () => ({
-  LinearProgress: () => <div data-testid="linear-progress" />,
+  LinearProgress: ({ visible }: { visible: boolean }) => (
+    <div data-testid="linear-progress" data-visible={visible} />
+  ),
 }));
 vi.mock("@/components/m3/snackbar", () => ({
   M3Snackbar: ({ message }: { message: string | null }) =>
@@ -145,6 +147,17 @@ import {
 } from "@testing-library/react";
 import AdminUsersPage from "@/pages/admin/users";
 import { exception } from "@/lib/gtag";
+import { AdminProgressProvider } from "@/contexts/admin-progress-context";
+import { AdminProgressSlot } from "@/components/admin/admin-progress-slot";
+
+function renderWithProgressSlot() {
+  return render(
+    <AdminProgressProvider>
+      <AdminProgressSlot />
+      <AdminUsersPage />
+    </AdminProgressProvider>,
+  );
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -200,6 +213,37 @@ describe("AdminUsersPage — OAK-59", () => {
       ).not.toBeInTheDocument(),
     );
     expect(screen.getByText("test@zoo.org")).toBeInTheDocument();
+  });
+
+  it("reports post-load refreshes through the shared slot, not inline", async () => {
+    mockListUsers.mockResolvedValueOnce([
+      {
+        id: "u1",
+        email: "test@zoo.org",
+        firstName: "Test",
+        lastName: "User",
+        lastSignInAt: 1000000,
+      },
+    ]);
+    renderWithProgressSlot();
+    await screen.findByText("test@zoo.org");
+    expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
+
+    mockListUsers.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: /invite/i }));
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "new@zoo.org" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send invite/i }));
+    await waitFor(() =>
+      expect(screen.getAllByTestId("linear-progress")[0]).toHaveAttribute(
+        "data-visible",
+        "true",
+      ),
+    );
   });
 
   it("renders user list from mocked listUsers", async () => {

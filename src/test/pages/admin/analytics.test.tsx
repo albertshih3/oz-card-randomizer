@@ -33,6 +33,17 @@ import {
 import userEvent from "@testing-library/user-event";
 import AdminAnalyticsPage from "@/pages/admin/analytics";
 import { exception } from "@/lib/gtag";
+import { AdminProgressProvider } from "@/contexts/admin-progress-context";
+import { AdminProgressSlot } from "@/components/admin/admin-progress-slot";
+
+function renderWithProgressSlot() {
+  return render(
+    <AdminProgressProvider>
+      <AdminProgressSlot />
+      <AdminAnalyticsPage />
+    </AdminProgressProvider>,
+  );
+}
 
 const mockSummary = {
   days: 30,
@@ -56,13 +67,33 @@ beforeEach(() => {
 });
 
 describe("AdminAnalyticsPage — OAK-95", () => {
-  it("shows LinearProgress while loading", () => {
-    // Return a promise that never resolves to keep loading state
-    mockGetAnalyticsSummary.mockReturnValue(new Promise(() => {}));
-    render(<AdminAnalyticsPage />);
-    const progress = screen.getByTestId("linear-progress");
-    expect(progress).toBeInTheDocument();
-    expect(progress).toHaveAttribute("data-visible", "true");
+  it("shows first-load skeletons with the shared slot idle, then reports range refreshes through the slot", async () => {
+    mockGetAnalyticsSummary.mockReturnValueOnce(new Promise(() => {}));
+    const first = renderWithProgressSlot();
+    expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
+    expect(
+      screen.getByRole("status", { name: "Loading analytics" }),
+    ).toBeInTheDocument();
+    first.unmount();
+
+    renderWithProgressSlot();
+    await screen.findByText("Active Users");
+    expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
+
+    mockGetAnalyticsSummary.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: "7d" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+        "data-visible",
+        "true",
+      ),
+    );
   });
 
   it("shows shared skeletons for the metric cards and chart while loading, then hides them", async () => {

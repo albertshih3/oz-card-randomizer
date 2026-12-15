@@ -59,6 +59,7 @@ Web application for generating randomized trading card booster packs for the Oak
 - **Catalog data**: Read cards through `parseCard`, which assigns identity from the snapshot. Legacy cards have integer `number` values and extra fields.
 - **Category deletion**: Server-only (`api/categories/delete.ts`). Required sets cannot be deleted, and populated categories are refused.
 - **Performance**: Use `React.lazy()` for all admin routes; defer heavy libraries (`xlsx`) via dynamic imports.
+- **Loading indicators**: Skeletons cover a page's first load; the shared admin top progress bar (`useAdminProgress` → `AdminProgressSlot`) is only for refreshes or background work after content is on screen (e.g. analytics range change, retry, saving).
 
 ---
 

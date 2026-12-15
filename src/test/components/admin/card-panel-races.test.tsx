@@ -32,6 +32,11 @@ vi.mock("@clerk/react", () => ({
 vi.mock("@/components/admin/card-edit-sheet", () => ({
   CardEditSheet: () => null,
 }));
+vi.mock("@/components/m3/linear-progress", () => ({
+  LinearProgress: ({ visible }: { visible: boolean }) => (
+    <div data-testid="linear-progress" data-visible={visible} />
+  ),
+}));
 vi.mock("@/contexts/admin-filters-context", () => ({
   useAdminFiltersContext: () => ({
     filters: { ...filters },
@@ -42,6 +47,17 @@ vi.mock("@/contexts/admin-filters-context", () => ({
 }));
 
 import { CardPanel } from "@/components/admin/card-panel";
+import { AdminProgressProvider } from "@/contexts/admin-progress-context";
+import { AdminProgressSlot } from "@/components/admin/admin-progress-slot";
+
+function renderWithProgressSlot() {
+  return render(
+    <AdminProgressProvider>
+      <AdminProgressSlot />
+      <CardPanel />
+    </AdminProgressProvider>,
+  );
+}
 
 const card = (name: string, active = true) => ({
   id: name,
@@ -145,6 +161,42 @@ describe("CardPanel data races", () => {
     );
     expect(screen.getByText(/1 card/)).toBeInTheDocument();
     expect(screen.getByText("Lion")).toBeInTheDocument();
+  });
+
+  it("reports category refreshes through the shared progress slot, not inline", async () => {
+    readCollections.mockResolvedValueOnce(result(card("Lion")));
+    const view = renderWithProgressSlot();
+    await screen.findByText("Lion");
+    expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
+
+    let resolveNext = (_: unknown) => {};
+    readCollections.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveNext = resolve)),
+    );
+    filters.selectedCategory = "b";
+    view.rerender(
+      <AdminProgressProvider>
+        <AdminProgressSlot />
+        <CardPanel />
+      </AdminProgressProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+        "data-visible",
+        "true",
+      ),
+    );
+
+    await act(async () => resolveNext(result(card("Tiger"))));
+    await waitFor(() =>
+      expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+        "data-visible",
+        "false",
+      ),
+    );
   });
 
   it("allows one write per card until it finishes", async () => {

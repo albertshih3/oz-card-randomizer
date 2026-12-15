@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@clerk/react";
 import { M3Button } from "@/components/m3/button";
-import { LinearProgress } from "@/components/m3/linear-progress";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { getAnalyticsSummary, type AnalyticsSummary } from "@/utils/admin-api";
 import { reportError } from "@/lib/errors";
 
@@ -492,6 +492,7 @@ export default function AdminAnalyticsPage() {
   }, [fetchSummary]);
 
   const showSkeleton = isLoading && !summary && !loadError;
+  useAdminProgress(isLoading && summary !== null);
 
   const metrics = summary
     ? [
@@ -536,8 +537,6 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div style={{ color: "var(--md-sys-color-on-surface)" }}>
-      <LinearProgress visible={isLoading} className="mb-3" />
-
       {/* Header row */}
       <div className="flex items-center justify-between mb-6">
         <h1

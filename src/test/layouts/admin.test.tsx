@@ -124,4 +124,12 @@ describe("AdminLayout — OAK-53", () => {
     expect(screen.getByTestId("outlet")).toBeInTheDocument();
     expect(screen.getByTestId("nav-drawer")).toBeInTheDocument();
   });
+
+  it("owns one overlay progress slot at the top of main", () => {
+    render(<AdminLayout />);
+    const slot = screen.getByTestId("admin-progress-slot");
+    expect(slot).toHaveClass("sticky", "top-0", "h-0");
+    expect(slot.closest("main")).not.toBeNull();
+    expect(slot.querySelector('[role="progressbar"]')).toBeInTheDocument();
+  });
 });
