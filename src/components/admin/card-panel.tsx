@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "@clerk/react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, type Variants } from "framer-motion";
 import {
   listContainerVariants,
   listItemVariants,
@@ -54,6 +54,17 @@ interface SortDescriptor {
 }
 
 const cardKey = (card: Card) => `${card.collection}:${card.id}`;
+
+// View switching keeps its existing fade-out so the card list can swap views
+// without mounting the next view in the same frame.
+const tableViewVariants: Variants = {
+  ...pageVariants,
+  exit: {
+    opacity: 0,
+    y: 0,
+    transition: { duration: 0.2, ease: [0.3, 0, 1, 1] },
+  },
+};
 
 function getDisplayName(
   collectionId: string,
@@ -459,7 +470,7 @@ export function CardPanel() {
               {filters.viewMode === "table" && (
                 <motion.div
                   key="view-table"
-                  variants={pageVariants}
+                  variants={tableViewVariants}
                   initial="hidden"
                   animate="visible"
                   exit="exit"
