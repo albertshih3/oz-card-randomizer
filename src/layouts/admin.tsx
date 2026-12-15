@@ -1,8 +1,7 @@
 import { Suspense, useState, useEffect, useCallback } from "react";
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import { useAuth, useUser } from "@clerk/react";
-import { motion, useReducedMotion } from "framer-motion";
-import { pageVariants } from "@/lib/motion";
+import { PageTransition } from "@/components/page-transition";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { M3Button } from "@/components/m3/button";
 import { M3Spinner } from "@/components/m3/spinner";
@@ -46,8 +45,6 @@ export default function AdminLayout() {
   const { isLoaded, userId } = useAuth();
   const { isLoaded: isUserLoaded, user } = useUser();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const shouldReduceMotion = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
 
@@ -119,19 +116,13 @@ export default function AdminLayout() {
                 or replace the drawer and the tour, which would leave the tour
                 overlay on screen with no way to dismiss it.
               */}
-              <motion.div
-                key={pathname}
-                variants={pageVariants}
-                initial={shouldReduceMotion ? false : "hidden"}
-                animate="visible"
-                className="p-6 pt-16 lg:pt-6 min-h-full"
-              >
+              <PageTransition className="p-6 pt-16 lg:pt-6 min-h-full">
                 <ErrorBoundary fallback={routeErrorFallback}>
                   <Suspense fallback={routeLoadingFallback}>
                     <Outlet />
                   </Suspense>
                 </ErrorBoundary>
-              </motion.div>
+              </PageTransition>
             </main>
           </div>
           <TutorialOverlay />

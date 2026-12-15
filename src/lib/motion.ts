@@ -18,21 +18,15 @@ const EMPHASIZED_ACCELERATE = [0.3, 0, 1, 1] as const;
 const STANDARD = [0.2, 0, 0, 1] as const;
 
 /**
- * Page-level enter/exit transition.
- * Enter: slide up 16px + fade, emphasized-decelerate, 400ms (medium4)
- * Exit:  fade only, emphasized-accelerate, 200ms (short4)
+ * Shared page transition (enter only, no exit delay).
+ * Enter: fade + rise 8px, emphasized-decelerate, 250ms (medium1).
  */
 export const pageVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 0, y: 8 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.4, ease: EMPHASIZED_DECELERATE },
-  },
-  exit: {
-    opacity: 0,
-    y: 0,
-    transition: { duration: 0.2, ease: EMPHASIZED_ACCELERATE },
+    transition: { duration: 0.25, ease: EMPHASIZED_DECELERATE },
   },
 };
 

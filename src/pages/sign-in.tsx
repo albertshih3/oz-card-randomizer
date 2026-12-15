@@ -8,6 +8,7 @@ import { Input } from "@heroui/input";
 import { Eye, EyeOff, Mail } from "lucide-react";
 
 import { M3Spinner } from "@/components/m3/spinner";
+import { PageTransition } from "@/components/page-transition";
 import { event } from "@/lib/gtag";
 import { extractClerkError } from "@/lib/errors";
 import { LOGO_ALT } from "@/lib/branding";
@@ -379,7 +380,7 @@ export default function SignInPage() {
       <div className="absolute inset-0 bg-white/30" />
 
       {/* Card container */}
-      <div className="relative w-full max-w-sm z-10">
+      <PageTransition className="relative w-full max-w-sm z-10">
         <AnimatePresence mode="wait" initial={false} custom={xDirection}>
           <motion.div
             key={panelKey}
@@ -733,7 +734,7 @@ export default function SignInPage() {
             )}
           </motion.div>
         </AnimatePresence>
-      </div>
+      </PageTransition>
     </div>
   );
 }
