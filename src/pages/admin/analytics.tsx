@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@clerk/react";
 import { M3Button } from "@/components/m3/button";
-import { Skeleton } from "@heroui/skeleton";
-import { LinearProgress } from "@/components/m3/linear-progress";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { getAnalyticsSummary, type AnalyticsSummary } from "@/utils/admin-api";
 import { reportError } from "@/lib/errors";
 
@@ -491,6 +491,9 @@ export default function AdminAnalyticsPage() {
     fetchSummary();
   }, [fetchSummary]);
 
+  const showSkeleton = isLoading && !summary && !loadError;
+  useAdminProgress(isLoading && summary !== null);
+
   const metrics = summary
     ? [
         {
@@ -534,8 +537,6 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div style={{ color: "var(--md-sys-color-on-surface)" }}>
-      <LinearProgress visible={isLoading} className="mb-3" />
-
       {/* Header row */}
       <div className="flex items-center justify-between mb-6">
         <h1
@@ -591,17 +592,41 @@ export default function AdminAnalyticsPage() {
         </div>
       )}
 
+      {/* First-load skeletons */}
+      {showSkeleton && (
+        <div role="status" aria-label="Loading analytics">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            {["Active Users", "Sessions", "Generation Runs", "Exports"].map(
+              (title) => (
+                <LoadingSkeleton
+                  key={title}
+                  bars={[
+                    { className: "h-4 w-24 rounded-2xl" },
+                    { className: "h-9 w-24 rounded-2xl" },
+                    { className: "h-5 w-14 rounded-2xl" },
+                  ]}
+                />
+              ),
+            )}
+          </div>
+          <LoadingSkeleton
+            bars={[
+              { className: "h-5 w-48 rounded-2xl" },
+              { className: "h-[220px] w-full rounded-3xl" },
+            ]}
+          />
+        </div>
+      )}
+
       {/* Metric cards grid */}
-      {!loadError && (
+      {!loadError && metrics && (
         <div
           data-tutorial-id="analytics-metrics"
           className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
         >
-          {metrics
-            ? metrics.map((m) => <MetricCard key={m.title} {...m} />)
-            : Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="rounded-3xl h-28" />
-              ))}
+          {metrics.map((m) => (
+            <MetricCard key={m.title} {...m} />
+          ))}
         </div>
       )}
 

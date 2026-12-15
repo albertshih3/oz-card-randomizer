@@ -8,8 +8,9 @@ import {
 import type { Category } from "@/utils/categories";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
 import { M3Button } from "@/components/m3/button";
-import { LinearProgress } from "@/components/m3/linear-progress";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { CategoryEditSheet } from "@/components/admin/category-edit-sheet";
 import { Switch } from "@heroui/switch";
 import { Plus, Pencil, Tag } from "lucide-react";
@@ -22,6 +23,7 @@ export default function AdminCategoriesPage() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [isPending, setIsPending] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export default function AdminCategoriesPage() {
       clearCategoriesCache();
       const data = await getCategories();
       setCategories(data);
+      setHasLoaded(true);
     } catch (err) {
       reportError(err, "load categories");
       setLoadError("There was a problem loading categories. Please try again.");
@@ -47,6 +50,9 @@ export default function AdminCategoriesPage() {
   useEffect(() => {
     fetchCategories();
   }, [fetchCategories]);
+
+  const showSkeleton = !hasLoaded && !loadError;
+  useAdminProgress((isPending && hasLoaded) || togglingIds.size > 0);
 
   // One write per category at a time, so a late failure cannot undo a later one.
   const handleToggleWildcard = async (cat: Category) => {
@@ -103,8 +109,6 @@ export default function AdminCategoriesPage() {
 
   return (
     <div>
-      <LinearProgress visible={isPending} className="mb-3" />
-
       <div
         className="flex items-center justify-between mb-4"
         style={{ minHeight: "2rem" }}
@@ -136,7 +140,15 @@ export default function AdminCategoriesPage() {
         </div>
       </div>
 
-      {loadError && !isPending && (
+      {showSkeleton && (
+        <LoadingSkeleton
+          label="Loading categories"
+          rows={4}
+          rowClassName="h-16 w-full rounded-2xl"
+        />
+      )}
+
+      {!showSkeleton && loadError && !isPending && (
         <div
           className="rounded-2xl p-4 flex items-center justify-between"
           style={{
@@ -154,7 +166,7 @@ export default function AdminCategoriesPage() {
         </div>
       )}
 
-      {!loadError && !isPending && categories.length === 0 && (
+      {!showSkeleton && !loadError && !isPending && categories.length === 0 && (
         <p
           className="text-body-medium py-6 text-center"
           style={{ color: "var(--md-sys-color-on-surface-variant)" }}
@@ -163,7 +175,7 @@ export default function AdminCategoriesPage() {
         </p>
       )}
 
-      {categories.length > 0 && (
+      {!showSkeleton && categories.length > 0 && (
         <div
           data-tutorial-id="categories-table"
           className="rounded-3xl border overflow-hidden"

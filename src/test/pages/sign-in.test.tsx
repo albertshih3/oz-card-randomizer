@@ -33,6 +33,7 @@ vi.mock("@clerk/react/legacy", () => ({
 const mockNavigate = vi.fn();
 vi.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
+  useLocation: () => ({ pathname: "/sign-in" }),
 }));
 
 vi.mock("@heroui/input", () => ({
@@ -108,6 +109,7 @@ vi.mock("framer-motion", () => {
   );
   MotionButton.displayName = "MotionButton";
   return {
+    useReducedMotion: () => false,
     AnimatePresence: ({ children }: { children: React.ReactNode }) => (
       <>{children}</>
     ),

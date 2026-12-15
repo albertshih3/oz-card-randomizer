@@ -1,10 +1,6 @@
 import DefaultLayout from "@/layouts/default";
 import { motion } from "framer-motion";
-import {
-  pageVariants,
-  listContainerVariants,
-  listItemVariants,
-} from "@/lib/motion";
+import { listContainerVariants, listItemVariants } from "@/lib/motion";
 import {
   Info,
   HelpCircle,
@@ -20,12 +16,7 @@ import {
 export default function DocsPage() {
   return (
     <DefaultLayout>
-      <motion.div
-        className="py-12 max-w-4xl mx-auto"
-        variants={pageVariants}
-        initial="hidden"
-        animate="visible"
-      >
+      <div className="py-12 max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-10">
           <h1
@@ -499,7 +490,7 @@ export default function DocsPage() {
             </div>
           </motion.section>
         </motion.div>
-      </motion.div>
+      </div>
     </DefaultLayout>
   );
 }

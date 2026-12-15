@@ -65,7 +65,9 @@ vi.mock("@heroui/switch", () => ({
 }));
 
 vi.mock("@/components/m3/linear-progress", () => ({
-  LinearProgress: () => <div data-testid="linear-progress" />,
+  LinearProgress: ({ visible }: { visible: boolean }) => (
+    <div data-testid="linear-progress" data-visible={visible} />
+  ),
 }));
 vi.mock("@/components/m3/snackbar", () => ({
   M3Snackbar: ({ message }: { message: string | null }) =>
@@ -73,6 +75,17 @@ vi.mock("@/components/m3/snackbar", () => ({
 }));
 
 import AdminCategoriesPage from "@/pages/admin/categories";
+import { AdminProgressProvider } from "@/contexts/admin-progress-context";
+import { AdminProgressSlot } from "@/components/admin/admin-progress-slot";
+
+function renderWithProgressSlot() {
+  return render(
+    <AdminProgressProvider>
+      <AdminProgressSlot />
+      <AdminCategoriesPage />
+    </AdminProgressProvider>,
+  );
+}
 
 const sampleCategories = [
   {
@@ -111,6 +124,24 @@ describe("AdminCategoriesPage — OAK-104", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: /categories/i }),
     ).toBeInTheDocument();
+  });
+
+  it("shows skeleton rows until the first categories load resolves", async () => {
+    let resolveCategories = (_: unknown) => {};
+    mockGetCategories.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCategories = resolve)),
+    );
+    render(<AdminCategoriesPage />);
+
+    expect(
+      screen.getByRole("status", { name: "Loading categories" }),
+    ).toBeInTheDocument();
+
+    await act(async () => resolveCategories(sampleCategories));
+    expect(
+      screen.queryByRole("status", { name: "Loading categories" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("African Savannah")).toBeInTheDocument();
   });
 
   it("renders category list after load", async () => {
@@ -171,5 +202,23 @@ describe("AdminCategoriesPage — OAK-104", () => {
     await waitFor(() => expect(mockGetCategories).toHaveBeenCalledTimes(1));
     act(() => mockOnSaved());
     await waitFor(() => expect(mockGetCategories).toHaveBeenCalledTimes(2));
+  });
+
+  it("reports post-load refreshes through the shared progress slot, not inline", async () => {
+    renderWithProgressSlot();
+    await screen.findByText("African Savannah");
+    expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
+
+    mockGetCategories.mockReturnValueOnce(new Promise(() => {}));
+    act(() => mockOnSaved());
+    await waitFor(() =>
+      expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+        "data-visible",
+        "true",
+      ),
+    );
   });
 });

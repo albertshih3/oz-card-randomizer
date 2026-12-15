@@ -6,7 +6,7 @@ import {
   backdropVariants,
   accordionVariants,
 } from "@/lib/motion";
-import { Skeleton } from "@heroui/skeleton";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import {
   Users,
   BarChart2,
@@ -120,11 +120,15 @@ function DrawerContent({
           >
             <div className="ml-6 my-1">
               {isLoading ? (
-                <>
-                  <Skeleton className="h-9 w-full rounded-xl my-1 ml-1" />
-                  <Skeleton className="h-9 w-full rounded-xl my-1 ml-1" />
-                  <Skeleton className="h-9 w-full rounded-xl my-1 ml-1" />
-                </>
+                <LoadingSkeleton
+                  label="Loading category list"
+                  panel={false}
+                  bars={[
+                    { className: "h-9 w-full rounded-2xl" },
+                    { className: "h-9 w-full rounded-2xl" },
+                    { className: "h-9 w-full rounded-2xl" },
+                  ]}
+                />
               ) : (
                 categories.map((cat) => (
                   <button

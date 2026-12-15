@@ -3,8 +3,9 @@ import { useAuth } from "@clerk/react";
 import { M3Button } from "@/components/m3/button";
 import { Input } from "@heroui/input";
 import { Modal, ModalContent, ModalHeader, ModalBody } from "@heroui/modal";
-import { LinearProgress } from "@/components/m3/linear-progress";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { BottomSheet } from "@/components/m3/bottom-sheet";
 import { M3Spinner } from "@/components/m3/spinner";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -85,6 +86,7 @@ export default function AdminUsersPage() {
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
@@ -103,6 +105,7 @@ export default function AdminUsersPage() {
         return;
       }
       setUsers(await listUsers(token));
+      setHasLoaded(true);
     } catch (err) {
       reportError(err, "load users");
       setLoadError("There was a problem loading users. Please try again.");
@@ -114,6 +117,9 @@ export default function AdminUsersPage() {
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  const showSkeleton = !hasLoaded && !loadError;
+  useAdminProgress(isLoading && hasLoaded);
 
   useEffect(() => {
     if (!inviteOpen) {
@@ -199,7 +205,13 @@ export default function AdminUsersPage() {
             </M3Button>
           </div>
 
-          <LinearProgress visible={isLoading} className="mb-2" />
+          {showSkeleton && (
+            <LoadingSkeleton
+              label="Loading team members"
+              rows={3}
+              rowClassName="h-16 w-full rounded-2xl"
+            />
+          )}
 
           {loadError && !isLoading && (
             <div
@@ -221,7 +233,7 @@ export default function AdminUsersPage() {
             </div>
           )}
 
-          {!loadError && !isLoading && users.length === 0 && (
+          {!showSkeleton && !loadError && !isLoading && users.length === 0 && (
             <p
               className="text-body-medium py-6 text-center"
               style={{ color: "var(--md-sys-color-on-surface-variant)" }}
@@ -230,7 +242,7 @@ export default function AdminUsersPage() {
             </p>
           )}
 
-          {users.length > 0 && (
+          {!showSkeleton && users.length > 0 && (
             <div
               data-tutorial-id="users-table"
               className="rounded-3xl border overflow-hidden"
