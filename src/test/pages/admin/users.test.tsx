@@ -136,7 +136,13 @@ vi.mock("@/components/m3/bottom-sheet", () => ({
   }) => (isOpen ? <div data-testid="bottom-sheet">{children}</div> : null),
 }));
 
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import AdminUsersPage from "@/pages/admin/users";
 import { exception } from "@/lib/gtag";
 
@@ -163,6 +169,37 @@ describe("AdminUsersPage — OAK-59", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: /users/i }),
     ).toBeInTheDocument();
+  });
+
+  it("shows skeleton rows in the Team list until the first load resolves", async () => {
+    let resolveUsers = (_: unknown) => {};
+    mockListUsers.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveUsers = resolve)),
+    );
+    render(<AdminUsersPage />);
+    await waitFor(() => expect(mockListUsers).toHaveBeenCalledTimes(1));
+
+    expect(
+      screen.getByRole("status", { name: "Loading team members" }),
+    ).toBeInTheDocument();
+
+    await act(async () =>
+      resolveUsers([
+        {
+          id: "u1",
+          email: "test@zoo.org",
+          firstName: "Test",
+          lastName: "User",
+          lastSignInAt: 1000000,
+        },
+      ]),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("status", { name: "Loading team members" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("test@zoo.org")).toBeInTheDocument();
   });
 
   it("renders user list from mocked listUsers", async () => {

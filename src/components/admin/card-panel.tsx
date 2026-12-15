@@ -20,6 +20,7 @@ import {
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
 import type { ViewMode } from "@/hooks/use-admin-filters";
 import { LinearProgress } from "@/components/m3/linear-progress";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
 import { CardEditSheet } from "@/components/admin/card-edit-sheet";
 import { CollectionBadge } from "@/components/collection-badge";
@@ -63,6 +64,7 @@ export function CardPanel() {
 
   const [cards, setCards] = useState<Card[]>([]);
   const [isPending, setIsPending] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [malformedCount, setMalformedCount] = useState(0);
   const [togglingKeys, setTogglingKeys] = useState<Set<string>>(new Set());
@@ -115,6 +117,7 @@ export function CardPanel() {
       if (!isLatest()) return;
       setCards(Object.values(byCollection).flat());
       setMalformedCount(malformed);
+      setHasLoaded(true);
     } catch (err) {
       reportError(err, "load cards");
       if (isLatest()) setLoadError("Failed to load cards.");
@@ -244,6 +247,8 @@ export function CardPanel() {
     setEditSheetOpen(true);
   };
 
+  const showSkeleton = !hasLoaded && !loadError;
+
   const viewModes: { key: ViewMode; label: string; icon: React.ReactNode }[] = [
     { key: "table", label: "Table", icon: <Table2 size={16} /> },
     { key: "grid", label: "Grid", icon: <LayoutGrid size={16} /> },
@@ -355,233 +360,252 @@ export function CardPanel() {
         </div>
       )}
 
-      {/* Card count */}
-      <p
-        className="text-body-medium mb-3"
-        style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-      >
-        {filteredCards.length} card{filteredCards.length !== 1 ? "s" : ""}
-        {filters.selectedCategory !== "all" ? " in selected category" : ""}
-        {malformedCount > 0 &&
-          ` · ${malformedCount} hidden because of missing data`}
-      </p>
+      {showSkeleton ? (
+        <LoadingSkeleton
+          label="Loading cards"
+          rows={5}
+          rowClassName="h-16 w-full rounded-2xl"
+        />
+      ) : (
+        <>
+          {/* Card count */}
+          <p
+            className="text-body-medium mb-3"
+            style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+          >
+            {filteredCards.length} card{filteredCards.length !== 1 ? "s" : ""}
+            {filters.selectedCategory !== "all" ? " in selected category" : ""}
+            {malformedCount > 0 &&
+              ` · ${malformedCount} hidden because of missing data`}
+          </p>
 
-      {!isPending && !loadError && filteredCards.length === 0 && (
-        <p
-          className="text-body-medium py-6 text-center"
-          style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-        >
-          {cards.length === 0
-            ? "No cards yet."
-            : "No cards match your search or filter."}
-        </p>
-      )}
-
-      <div data-tutorial-id="card-list">
-        <AnimatePresence mode="wait" initial={false}>
-          {/* Table view */}
-          {filters.viewMode === "table" && (
-            <motion.div
-              key="view-table"
-              variants={pageVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
+          {!isPending && !loadError && filteredCards.length === 0 && (
+            <p
+              className="text-body-medium py-6 text-center"
+              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
             >
-              <div className="overflow-x-auto">
-                <Table
-                  aria-label="Cards"
-                  removeWrapper
-                  classNames={{
-                    th: "text-[var(--md-sys-color-on-surface-variant)] data-[hover=true]:text-[var(--md-sys-color-on-surface)]",
-                  }}
-                  sortDescriptor={sortDescriptor}
-                  onSortChange={(descriptor) =>
-                    setSortDescriptor(descriptor as SortDescriptor)
-                  }
-                >
-                  <TableHeader>
-                    <TableColumn key="name" allowsSorting>
-                      Name
-                    </TableColumn>
-                    <TableColumn key="number" allowsSorting>
-                      Number
-                    </TableColumn>
-                    <TableColumn key="collection" allowsSorting>
-                      Collection
-                    </TableColumn>
-                    <TableColumn key="active" allowsSorting>
-                      Active
-                    </TableColumn>
-                    <TableColumn key="actions">Actions</TableColumn>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredCards.map((card) => (
-                      <TableRow key={`${card.collection}:${card.id}`}>
-                        <TableCell>{card.name}</TableCell>
-                        <TableCell>{card.number}</TableCell>
-                        <TableCell>
-                          <CollectionBadge
-                            collection={card.collection}
-                            name={getDisplayName(
-                              card.collection,
-                              categoryDisplayMap,
-                            )}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Switch
-                            aria-label={`${card.name} active`}
-                            isSelected={card.active}
-                            isDisabled={togglingKeys.has(cardKey(card))}
-                            onValueChange={() => handleToggleActive(card)}
-                            size="sm"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <button
-                            onClick={() => openEditSheet(card)}
-                            aria-label={`Edit ${card.name}`}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2"
-                            style={{ color: "var(--md-sys-color-primary)" }}
-                          >
-                            <Pencil size={16} />
-                          </button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </motion.div>
+              {cards.length === 0
+                ? "No cards yet."
+                : "No cards match your search or filter."}
+            </p>
           )}
 
-          {/* Grid view */}
-          {filters.viewMode === "grid" && (
-            <motion.div
-              key={`view-grid-${filters.selectedCategory}`}
-              variants={listContainerVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 overflow-y-auto"
-            >
-              {filteredCards.map((card) => (
+          <div data-tutorial-id="card-list">
+            <AnimatePresence mode="wait" initial={false}>
+              {/* Table view */}
+              {filters.viewMode === "table" && (
                 <motion.div
-                  key={`${card.collection}:${card.id}`}
-                  variants={listItemVariants}
-                  className="rounded-2xl p-3 border flex flex-col gap-2"
-                  style={{
-                    borderColor: "var(--md-sys-color-outline-variant)",
-                    background: "var(--md-sys-color-surface-variant)",
-                  }}
+                  key="view-table"
+                  variants={pageVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
                 >
-                  <CollectionBadge
-                    collection={card.collection}
-                    name={getDisplayName(card.collection, categoryDisplayMap)}
-                  />
-                  <p
-                    className="text-label-large"
-                    style={{ color: "var(--md-sys-color-on-surface)" }}
-                  >
-                    {card.name}
-                  </p>
-                  <p
-                    className="text-label-medium"
-                    style={{
-                      color: "var(--md-sys-color-on-surface-variant)",
-                    }}
-                  >
-                    #{card.number}
-                  </p>
-                  <div className="flex items-center justify-between mt-auto">
-                    <span
-                      className="text-label-medium px-2 py-0.5 rounded-full"
-                      style={
-                        card.active
-                          ? {
-                              background:
-                                "var(--md-sys-color-primary-container)",
-                              color: "var(--md-sys-color-on-primary-container)",
-                            }
-                          : {
-                              background: "var(--md-sys-color-surface-variant)",
-                              color: "var(--md-sys-color-on-surface-variant)",
-                            }
+                  <div className="overflow-x-auto">
+                    <Table
+                      aria-label="Cards"
+                      removeWrapper
+                      classNames={{
+                        th: "text-[var(--md-sys-color-on-surface-variant)] data-[hover=true]:text-[var(--md-sys-color-on-surface)]",
+                      }}
+                      sortDescriptor={sortDescriptor}
+                      onSortChange={(descriptor) =>
+                        setSortDescriptor(descriptor as SortDescriptor)
                       }
                     >
-                      {card.active ? "Active" : "Inactive"}
-                    </span>
-                    <button
-                      onClick={() => openEditSheet(card)}
-                      aria-label={`Edit ${card.name}`}
-                      className="-m-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5"
-                      style={{ color: "var(--md-sys-color-primary)" }}
-                    >
-                      <Pencil size={14} />
-                    </button>
+                      <TableHeader>
+                        <TableColumn key="name" allowsSorting>
+                          Name
+                        </TableColumn>
+                        <TableColumn key="number" allowsSorting>
+                          Number
+                        </TableColumn>
+                        <TableColumn key="collection" allowsSorting>
+                          Collection
+                        </TableColumn>
+                        <TableColumn key="active" allowsSorting>
+                          Active
+                        </TableColumn>
+                        <TableColumn key="actions">Actions</TableColumn>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredCards.map((card) => (
+                          <TableRow key={`${card.collection}:${card.id}`}>
+                            <TableCell>{card.name}</TableCell>
+                            <TableCell>{card.number}</TableCell>
+                            <TableCell>
+                              <CollectionBadge
+                                collection={card.collection}
+                                name={getDisplayName(
+                                  card.collection,
+                                  categoryDisplayMap,
+                                )}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Switch
+                                aria-label={`${card.name} active`}
+                                isSelected={card.active}
+                                isDisabled={togglingKeys.has(cardKey(card))}
+                                onValueChange={() => handleToggleActive(card)}
+                                size="sm"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <button
+                                onClick={() => openEditSheet(card)}
+                                aria-label={`Edit ${card.name}`}
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2"
+                                style={{ color: "var(--md-sys-color-primary)" }}
+                              >
+                                <Pencil size={16} />
+                              </button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
                 </motion.div>
-              ))}
-            </motion.div>
-          )}
+              )}
 
-          {/* List view */}
-          {filters.viewMode === "list" && (
-            <motion.div
-              key={`view-list-${filters.selectedCategory}`}
-              variants={listContainerVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              className="divide-y overflow-y-auto"
-              style={{ borderColor: "var(--md-sys-color-outline-variant)" }}
-            >
-              {filteredCards.map((card) => (
+              {/* Grid view */}
+              {filters.viewMode === "grid" && (
                 <motion.div
-                  key={`${card.collection}:${card.id}`}
-                  variants={listItemVariants}
-                  className="flex items-center gap-3 py-2"
+                  key={`view-grid-${filters.selectedCategory}`}
+                  variants={listContainerVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 overflow-y-auto"
                 >
-                  <CollectionBadge
-                    collection={card.collection}
-                    name={getDisplayName(card.collection, categoryDisplayMap)}
-                  />
-                  <span
-                    className="flex-1 text-body-medium"
-                    style={{ color: "var(--md-sys-color-on-surface)" }}
-                  >
-                    {card.name}
-                  </span>
-                  <span
-                    className="text-label-medium"
-                    style={{
-                      color: "var(--md-sys-color-on-surface-variant)",
-                    }}
-                  >
-                    #{card.number}
-                  </span>
-                  <Switch
-                    aria-label={`${card.name} active`}
-                    isSelected={card.active}
-                    isDisabled={togglingKeys.has(cardKey(card))}
-                    onValueChange={() => handleToggleActive(card)}
-                    size="sm"
-                  />
-                  <button
-                    onClick={() => openEditSheet(card)}
-                    aria-label={`Edit ${card.name}`}
-                    className="-m-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2"
-                    style={{ color: "var(--md-sys-color-primary)" }}
-                  >
-                    <Pencil size={16} />
-                  </button>
+                  {filteredCards.map((card) => (
+                    <motion.div
+                      key={`${card.collection}:${card.id}`}
+                      variants={listItemVariants}
+                      className="rounded-2xl p-3 border flex flex-col gap-2"
+                      style={{
+                        borderColor: "var(--md-sys-color-outline-variant)",
+                        background: "var(--md-sys-color-surface-variant)",
+                      }}
+                    >
+                      <CollectionBadge
+                        collection={card.collection}
+                        name={getDisplayName(
+                          card.collection,
+                          categoryDisplayMap,
+                        )}
+                      />
+                      <p
+                        className="text-label-large"
+                        style={{ color: "var(--md-sys-color-on-surface)" }}
+                      >
+                        {card.name}
+                      </p>
+                      <p
+                        className="text-label-medium"
+                        style={{
+                          color: "var(--md-sys-color-on-surface-variant)",
+                        }}
+                      >
+                        #{card.number}
+                      </p>
+                      <div className="flex items-center justify-between mt-auto">
+                        <span
+                          className="text-label-medium px-2 py-0.5 rounded-full"
+                          style={
+                            card.active
+                              ? {
+                                  background:
+                                    "var(--md-sys-color-primary-container)",
+                                  color:
+                                    "var(--md-sys-color-on-primary-container)",
+                                }
+                              : {
+                                  background:
+                                    "var(--md-sys-color-surface-variant)",
+                                  color:
+                                    "var(--md-sys-color-on-surface-variant)",
+                                }
+                          }
+                        >
+                          {card.active ? "Active" : "Inactive"}
+                        </span>
+                        <button
+                          onClick={() => openEditSheet(card)}
+                          aria-label={`Edit ${card.name}`}
+                          className="-m-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5"
+                          style={{ color: "var(--md-sys-color-primary)" }}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      </div>
+                    </motion.div>
+                  ))}
                 </motion.div>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+              )}
+
+              {/* List view */}
+              {filters.viewMode === "list" && (
+                <motion.div
+                  key={`view-list-${filters.selectedCategory}`}
+                  variants={listContainerVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  className="divide-y overflow-y-auto"
+                  style={{ borderColor: "var(--md-sys-color-outline-variant)" }}
+                >
+                  {filteredCards.map((card) => (
+                    <motion.div
+                      key={`${card.collection}:${card.id}`}
+                      variants={listItemVariants}
+                      className="flex items-center gap-3 py-2"
+                    >
+                      <CollectionBadge
+                        collection={card.collection}
+                        name={getDisplayName(
+                          card.collection,
+                          categoryDisplayMap,
+                        )}
+                      />
+                      <span
+                        className="flex-1 text-body-medium"
+                        style={{ color: "var(--md-sys-color-on-surface)" }}
+                      >
+                        {card.name}
+                      </span>
+                      <span
+                        className="text-label-medium"
+                        style={{
+                          color: "var(--md-sys-color-on-surface-variant)",
+                        }}
+                      >
+                        #{card.number}
+                      </span>
+                      <Switch
+                        aria-label={`${card.name} active`}
+                        isSelected={card.active}
+                        isDisabled={togglingKeys.has(cardKey(card))}
+                        onValueChange={() => handleToggleActive(card)}
+                        size="sm"
+                      />
+                      <button
+                        onClick={() => openEditSheet(card)}
+                        aria-label={`Edit ${card.name}`}
+                        className="-m-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2"
+                        style={{ color: "var(--md-sys-color-primary)" }}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </>
+      )}
 
       {/* Mobile FAB */}
       <button

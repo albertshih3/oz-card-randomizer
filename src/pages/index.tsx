@@ -10,7 +10,6 @@ import {
   ModalFooter,
 } from "@heroui/modal";
 import { Input } from "@heroui/input";
-import { Skeleton } from "@heroui/skeleton";
 import { toast } from "sonner";
 import { event } from "@/lib/gtag";
 import { reportError } from "@/lib/errors";
@@ -40,6 +39,7 @@ import {
 } from "lucide-react";
 import { CollectionBadge } from "@/components/collection-badge";
 import { M3Spinner } from "@/components/m3/spinner";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { useBoosterPackGeneration } from "@/hooks/use-booster-pack-generation";
 import { useExcelExport } from "@/hooks/use-excel-export";
 import {
@@ -274,12 +274,15 @@ export default function IndexPage() {
         </motion.div>
 
         {loading ? (
-          <div className="space-y-3 rounded-[28px] border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-4">
-            <Skeleton className="h-12 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-3xl" />
-            <Skeleton className="h-20 w-full rounded-3xl" />
-            <Skeleton className="h-20 w-full rounded-3xl" />
-          </div>
+          <LoadingSkeleton
+            label="Loading card data"
+            bars={[
+              { className: "h-12 w-full rounded-2xl" },
+              { className: "h-20 w-full rounded-3xl" },
+              { className: "h-20 w-full rounded-3xl" },
+              { className: "h-20 w-full rounded-3xl" },
+            ]}
+          />
         ) : error ? (
           <div className="flex flex-col gap-4 rounded-[28px] border border-[var(--md-sys-color-error)] bg-[var(--md-sys-color-error-container)] p-5 text-[var(--md-sys-color-on-error-container)]">
             <p className="text-title-medium">Card data did not load</p>

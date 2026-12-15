@@ -113,6 +113,24 @@ describe("AdminCategoriesPage — OAK-104", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows skeleton rows until the first categories load resolves", async () => {
+    let resolveCategories = (_: unknown) => {};
+    mockGetCategories.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCategories = resolve)),
+    );
+    render(<AdminCategoriesPage />);
+
+    expect(
+      screen.getByRole("status", { name: "Loading categories" }),
+    ).toBeInTheDocument();
+
+    await act(async () => resolveCategories(sampleCategories));
+    expect(
+      screen.queryByRole("status", { name: "Loading categories" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("African Savannah")).toBeInTheDocument();
+  });
+
   it("renders category list after load", async () => {
     render(<AdminCategoriesPage />);
     await waitFor(() =>

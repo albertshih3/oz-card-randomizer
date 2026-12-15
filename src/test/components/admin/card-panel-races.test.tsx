@@ -124,6 +124,29 @@ describe("CardPanel data races", () => {
     expect(await screen.findByText("No cards yet.")).toBeInTheDocument();
   });
 
+  it("shows skeleton rows and no '0 cards' count while the first load is pending", async () => {
+    let resolveLoad = (_: unknown) => {};
+    readCollections.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveLoad = resolve)),
+    );
+    render(<CardPanel />);
+    await waitFor(() => expect(readCollections).toHaveBeenCalledTimes(1));
+
+    expect(
+      screen.getByRole("status", { name: "Loading cards" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0 cards/)).not.toBeInTheDocument();
+
+    await act(async () => resolveLoad(result(card("Lion"))));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("status", { name: "Loading cards" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(/1 card/)).toBeInTheDocument();
+    expect(screen.getByText("Lion")).toBeInTheDocument();
+  });
+
   it("allows one write per card until it finishes", async () => {
     readCollections.mockResolvedValueOnce(result(card("Lion")));
     let finishWrite = () => {};

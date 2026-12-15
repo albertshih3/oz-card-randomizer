@@ -23,6 +23,7 @@ vi.mock("@/components/m3/linear-progress", () => ({
 vi.mock("@/lib/gtag", () => ({ exception: vi.fn() }));
 
 import {
+  cleanup,
   render,
   screen,
   fireEvent,
@@ -62,6 +63,23 @@ describe("AdminAnalyticsPage — OAK-95", () => {
     const progress = screen.getByTestId("linear-progress");
     expect(progress).toBeInTheDocument();
     expect(progress).toHaveAttribute("data-visible", "true");
+  });
+
+  it("shows shared skeletons for the metric cards and chart while loading, then hides them", async () => {
+    mockGetAnalyticsSummary.mockReturnValueOnce(new Promise(() => {}));
+    render(<AdminAnalyticsPage />);
+
+    expect(
+      screen.getByRole("status", { name: "Loading analytics" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByTestId("skeleton")).toHaveLength(14);
+
+    cleanup();
+    render(<AdminAnalyticsPage />);
+    expect(await screen.findByText("Active Users")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "Loading analytics" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps heading order at h1 then h2 for the chart section", async () => {
