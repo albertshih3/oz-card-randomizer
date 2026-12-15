@@ -383,10 +383,6 @@ export default function IndexPage() {
                     <p className="text-title-medium text-[var(--md-sys-color-on-surface)]">
                       Tap generate when you&apos;re ready.
                     </p>
-                    <p className="mt-2 max-w-sm text-body-medium text-[var(--md-sys-color-on-surface-variant)]">
-                      The next screen will turn into a numbered pull list for
-                      the ten cards.
-                    </p>
                   </motion.div>
                 )}
               </AnimatePresence>
