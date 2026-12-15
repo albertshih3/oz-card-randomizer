@@ -281,6 +281,56 @@ describe("CardPanel data races", () => {
     expect(select.value).toBe("number");
   });
 
+  it("sorts legacy integer and non-numeric card numbers with non-numeric last and name tie-breaks", async () => {
+    mediaState.isMobile = true;
+    const special = { ...card("Special"), id: "special", number: "Special" };
+    const beta7 = {
+      ...card("Beta"),
+      id: "beta7",
+      number: 7 as unknown as string,
+    };
+    const ten = { ...card("Ten"), id: "ten", number: "10" };
+    const alpha7 = {
+      ...card("Alpha"),
+      id: "alpha7",
+      number: 7 as unknown as string,
+    };
+    readCollections.mockResolvedValueOnce(result(special, beta7, ten, alpha7));
+    render(<CardPanel />);
+
+    const names = () =>
+      screen
+        .getAllByRole("button", { name: /^Edit / })
+        .map((button) => button.getAttribute("aria-label"));
+
+    await screen.findByText("Special");
+    expect(names()).toEqual([
+      "Edit Alpha",
+      "Edit Beta",
+      "Edit Ten",
+      "Edit Special",
+    ]);
+  });
+
+  it("tie-breaks active sorts by card name", async () => {
+    mediaState.isMobile = true;
+    const zebra = { ...card("Zebra", true), id: "z", number: "5" };
+    const aardvark = { ...card("Aardvark", true), id: "a", number: "6" };
+    const monkey = { ...card("Monkey", false), id: "m", number: "1" };
+    readCollections.mockResolvedValueOnce(result(zebra, aardvark, monkey));
+    render(<CardPanel />);
+
+    await screen.findByText("Zebra");
+    fireEvent.change(screen.getByRole("combobox", { name: /sort by/i }), {
+      target: { value: "active" },
+    });
+    expect(
+      screen
+        .getAllByRole("button", { name: /^Edit / })
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Edit Aardvark", "Edit Zebra", "Edit Monkey"]);
+  });
+
   it("keeps the mobile sort control hidden on desktop", async () => {
     readCollections.mockResolvedValueOnce(result(card("Lion")));
     render(<CardPanel />);

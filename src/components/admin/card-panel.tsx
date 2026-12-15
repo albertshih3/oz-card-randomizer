@@ -266,7 +266,22 @@ export function CardPanel() {
         case "number": {
           const pa = parseInt(String(a.number ?? ""), 10);
           const pb = parseInt(String(b.number ?? ""), 10);
-          cmp = (isNaN(pa) ? 0 : pa) - (isNaN(pb) ? 0 : pb);
+          const aInvalid = Number.isNaN(pa);
+          const bInvalid = Number.isNaN(pb);
+          // Non-numeric numbers always sort last, whichever direction runs.
+          if (aInvalid !== bInvalid) return aInvalid ? 1 : -1;
+          if (!aInvalid && pa !== pb) {
+            cmp = pa - pb;
+            break;
+          }
+          cmp = String(a.number ?? "").localeCompare(
+            String(b.number ?? ""),
+            undefined,
+            { numeric: true },
+          );
+          if (cmp === 0) {
+            cmp = String(a.name ?? "").localeCompare(String(b.name ?? ""));
+          }
           break;
         }
         case "collection":
@@ -276,6 +291,9 @@ export function CardPanel() {
           break;
         case "active":
           cmp = Number(b.active) - Number(a.active);
+          if (cmp === 0) {
+            cmp = String(a.name ?? "").localeCompare(String(b.name ?? ""));
+          }
           break;
       }
       return effectiveSortDescriptor.direction === "descending" ? -cmp : cmp;
