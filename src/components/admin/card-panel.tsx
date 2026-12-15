@@ -77,6 +77,67 @@ function getDisplayName(
   );
 }
 
+function CardListSortControl({
+  sortDescriptor,
+  onColumnChange,
+  onToggleDirection,
+}: {
+  sortDescriptor: SortDescriptor;
+  onColumnChange: (column: SortDescriptor["column"]) => void;
+  onToggleDirection: () => void;
+}) {
+  return (
+    <div className="mb-3 flex items-center gap-2">
+      <label
+        htmlFor="card-list-sort"
+        className="text-label-medium"
+        style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+      >
+        Sort by
+      </label>
+      <select
+        id="card-list-sort"
+        value={sortDescriptor.column}
+        onChange={(event) =>
+          onColumnChange(event.target.value as SortDescriptor["column"])
+        }
+        className="min-h-11 rounded-xl border px-3 text-body-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
+        style={{
+          background: "var(--md-sys-color-surface)",
+          color: "var(--md-sys-color-on-surface)",
+          borderColor: "var(--md-sys-color-outline-variant)",
+        }}
+      >
+        <option value="name">Name</option>
+        <option value="number">Number</option>
+        <option value="collection">Collection</option>
+        <option value="active">Active</option>
+      </select>
+      <button
+        type="button"
+        onClick={onToggleDirection}
+        aria-label={
+          sortDescriptor.direction === "ascending"
+            ? "Sort descending"
+            : "Sort ascending"
+        }
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
+        style={{
+          background: "var(--md-sys-color-surface)",
+          color: "var(--md-sys-color-on-surface)",
+          borderColor: "var(--md-sys-color-outline-variant)",
+        }}
+      >
+        {sortDescriptor.direction === "ascending" ? (
+          <ArrowUp size={16} aria-hidden="true" />
+        ) : (
+          <ArrowDown size={16} aria-hidden="true" />
+        )}
+      </button>
+    </div>
+  );
+}
+
 export function CardPanel() {
   const { filters, setViewMode, setSearchQuery, setStatusFilter } =
     useAdminFiltersContext();
@@ -263,6 +324,23 @@ export function CardPanel() {
   const showSkeleton = !hasLoaded && !loadError;
   useAdminProgress((isPending && hasLoaded) || togglingKeys.size > 0);
 
+  const sortControl =
+    filters.viewMode === "list" && isMobile ? (
+      <CardListSortControl
+        sortDescriptor={sortDescriptor}
+        onColumnChange={(column) =>
+          setSortDescriptor((prev) => ({ ...prev, column }))
+        }
+        onToggleDirection={() =>
+          setSortDescriptor((prev) => ({
+            ...prev,
+            direction:
+              prev.direction === "ascending" ? "descending" : "ascending",
+          }))
+        }
+      />
+    ) : null;
+
   const viewModes: { key: ViewMode; label: string; icon: React.ReactNode }[] = [
     { key: "table", label: "Table", icon: <Table2 size={16} /> },
     { key: "grid", label: "Grid", icon: <LayoutGrid size={16} /> },
@@ -373,11 +451,14 @@ export function CardPanel() {
       )}
 
       {showSkeleton ? (
-        <LoadingSkeleton
-          label="Loading cards"
-          rows={5}
-          rowClassName="h-16 w-full rounded-2xl"
-        />
+        <>
+          {sortControl}
+          <LoadingSkeleton
+            label="Loading cards"
+            rows={5}
+            rowClassName="h-16 w-full rounded-2xl"
+          />
+        </>
       ) : (
         <>
           {/* Card count */}
@@ -391,67 +472,7 @@ export function CardPanel() {
               ` · ${malformedCount} hidden because of missing data`}
           </p>
 
-          {filters.viewMode === "list" && isMobile && (
-            <div className="mb-3 flex items-center gap-2">
-              <label
-                htmlFor="card-list-sort"
-                className="text-label-medium"
-                style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-              >
-                Sort by
-              </label>
-              <select
-                id="card-list-sort"
-                value={sortDescriptor.column}
-                onChange={(event) =>
-                  setSortDescriptor((prev) => ({
-                    ...prev,
-                    column: event.target.value as SortDescriptor["column"],
-                  }))
-                }
-                className="min-h-11 rounded-xl border px-3 text-body-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
-                style={{
-                  background: "var(--md-sys-color-surface)",
-                  color: "var(--md-sys-color-on-surface)",
-                  borderColor: "var(--md-sys-color-outline-variant)",
-                }}
-              >
-                <option value="name">Name</option>
-                <option value="number">Number</option>
-                <option value="collection">Collection</option>
-                <option value="active">Active</option>
-              </select>
-              <button
-                type="button"
-                onClick={() =>
-                  setSortDescriptor((prev) => ({
-                    ...prev,
-                    direction:
-                      prev.direction === "ascending"
-                        ? "descending"
-                        : "ascending",
-                  }))
-                }
-                aria-label={
-                  sortDescriptor.direction === "ascending"
-                    ? "Sort descending"
-                    : "Sort ascending"
-                }
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
-                style={{
-                  background: "var(--md-sys-color-surface)",
-                  color: "var(--md-sys-color-on-surface)",
-                  borderColor: "var(--md-sys-color-outline-variant)",
-                }}
-              >
-                {sortDescriptor.direction === "ascending" ? (
-                  <ArrowUp size={16} aria-hidden="true" />
-                ) : (
-                  <ArrowDown size={16} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          )}
+          {sortControl}
 
           {!isPending && !loadError && filteredCards.length === 0 && (
             <p
