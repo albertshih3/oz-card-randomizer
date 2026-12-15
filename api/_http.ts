@@ -82,7 +82,7 @@ export function clientAddress(req: VercelRequest): string {
  * an embedded IPv4 tail.
  */
 function ipv6Groups(address: string): number[] {
-  const bare = address.toLowerCase().replace(/%.*$/, "");
+  const bare = address.toLowerCase().split("%", 1)[0];
   const [head = "", tail = ""] = bare.split("::");
   const expand = (part: string): number[] => {
     if (!part) return [];

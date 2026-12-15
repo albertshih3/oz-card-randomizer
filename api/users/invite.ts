@@ -82,7 +82,8 @@ export default async function handler(
     // Clerk's message can describe existing accounts, so it stays in the log
     // (with who invited whom) rather than reaching the caller.
     console.error(
-      `[POST /api/users/invite] inviter=${userId} invitee=${invitee}`,
+      "[POST /api/users/invite] invitation failed",
+      { inviter: userId, invitee },
       err,
     );
     if (isDuplicateInvitationError(err)) {

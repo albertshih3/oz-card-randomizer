@@ -42,6 +42,17 @@ describe("clientAddress", () => {
       ),
     ).toBe("2001:db8:0:0::/64");
   });
+
+  it("keys an IPv6 address with a zone the same as without it", () => {
+    const withZone = clientAddress(
+      makeReq({ "x-vercel-forwarded-for": "fe80::1%eth0" }),
+    );
+    const withoutZone = clientAddress(
+      makeReq({ "x-vercel-forwarded-for": "fe80::1" }),
+    );
+    expect(withZone).toBe(withoutZone);
+    expect(withZone).toBe("fe80:0:0:0::/64");
+  });
 });
 
 describe("isValidEmail", () => {

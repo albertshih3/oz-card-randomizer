@@ -115,4 +115,16 @@ describe("enforceRateLimit", () => {
       }),
     ).toBe(true);
   });
+
+  it("logs a constant format string with the bucket as data when unavailable", async () => {
+    failing.value = true;
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await enforceRateLimit(makeRes().res, LIMIT);
+    expect(spy).toHaveBeenCalledWith(
+      "[rate-limit] unavailable",
+      { bucket: "production-test" },
+      expect.any(Error),
+    );
+    spy.mockRestore();
+  });
 });

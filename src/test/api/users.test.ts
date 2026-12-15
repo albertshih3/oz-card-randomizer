@@ -250,9 +250,39 @@ describe("api/users handlers", () => {
       expect(mock.getBody()).toEqual({
         error: "Failed to send invitation. Please try again.",
       });
-      const logged = spy.mock.calls.flat().join(" ");
-      expect(logged).toContain("user_123");
-      expect(logged).toContain("new@zoo.org");
+      expect(spy).toHaveBeenCalledWith(
+        "[POST /api/users/invite] invitation failed",
+        { inviter: "user_123", invitee: "new@zoo.org" },
+        expect.objectContaining({ errors: expect.any(Array) }),
+      );
+      spy.mockRestore();
+    });
+
+    it("logs an invitee containing %s verbatim without using it as a format string", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockCreateInvitation.mockRejectedValueOnce({
+        errors: [{ code: "internal_error", message: "failed" }],
+      });
+      const invitee = "user%s@example.com";
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: invitee },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(500);
+      expect(spy.mock.calls[0][0]).toBe(
+        "[POST /api/users/invite] invitation failed",
+      );
+      expect(spy.mock.calls[0][0]).not.toContain("%s");
+      expect(spy.mock.calls[0][1]).toEqual({
+        inviter: "user_123",
+        invitee,
+      });
       spy.mockRestore();
     });
 

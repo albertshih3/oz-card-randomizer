@@ -64,7 +64,7 @@ export async function enforceRateLimit(
     res.status(429).json({ error: "Too many requests. Try again later." });
     return false;
   } catch (err) {
-    console.error(`[rate-limit:${scopedBucket}] unavailable`, err);
+    console.error("[rate-limit] unavailable", { bucket: scopedBucket }, err);
     if (whenUnavailable === "allow") return true;
     res.status(503).json({ error: "Temporarily unavailable. Try again." });
     return false;
