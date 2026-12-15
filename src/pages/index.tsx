@@ -10,9 +10,9 @@ import {
   ModalFooter,
 } from "@heroui/modal";
 import { Input } from "@heroui/input";
-import { Skeleton } from "@heroui/skeleton";
 import { toast } from "sonner";
-import { event, exception } from "@/lib/gtag";
+import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 import { getCategories, categoriesToLegacyFormat } from "@/utils/categories";
 import { readCollections } from "@/utils/cards";
 import {
@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { CollectionBadge } from "@/components/collection-badge";
 import { M3Spinner } from "@/components/m3/spinner";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { useBoosterPackGeneration } from "@/hooks/use-booster-pack-generation";
 import { useExcelExport } from "@/hooks/use-excel-export";
 import {
@@ -86,8 +87,6 @@ export default function IndexPage() {
     .join("|");
   const completedCount = completedCardKeys.size;
   const isAllPulled = hasCurrentPack && completedCount === currentPack.length;
-  // "Pack ready" needs a full pack, not merely every available card pulled.
-  const isCurrentPackComplete = isAllPulled && currentPack.length === PACK_SIZE;
   const packProgress = hasCurrentPack
     ? Math.round((completedCount / currentPack.length) * 100)
     : 0;
@@ -129,11 +128,7 @@ export default function IndexPage() {
         setCardsData(data);
         setLoading(false);
       } catch (err) {
-        console.error("Error fetching data:", err);
-        exception({
-          description: "Failed to load card data",
-          fatal: false,
-        });
+        reportError(err, "load catalog");
         setError("Failed to load card data. Please try again later.");
         setLoading(false);
       }
@@ -166,8 +161,7 @@ export default function IndexPage() {
     try {
       await exportToExcel(packs);
     } catch (err) {
-      console.error("Error exporting packs:", err);
-      exception({ description: "Failed to export packs", fatal: false });
+      reportError(err, "export packs");
       // Keep these packs so Retry exports the same set rather than new ones.
       setUnexportedPacks(packs);
       setExportError(
@@ -247,7 +241,7 @@ export default function IndexPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:min-w-[340px]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:min-w-[420px]">
             <M3Button
               variant="filled"
               isLoading={loading}
@@ -257,7 +251,7 @@ export default function IndexPage() {
                 handleGenerateSinglePack();
               }}
               size="lg"
-              className="min-h-14 w-full"
+              className="min-h-14 w-full whitespace-nowrap"
               startContent={!loading && <PackageOpen className="w-5 h-5" />}
             >
               Generate pack
@@ -269,7 +263,7 @@ export default function IndexPage() {
               spinner={<M3Spinner size="sm" color="currentColor" />}
               onPress={handleOpenModal}
               size="lg"
-              className="min-h-14 w-full"
+              className="min-h-14 w-full whitespace-nowrap"
               startContent={!loading && <FileSpreadsheet className="w-5 h-5" />}
             >
               Export packs
@@ -278,12 +272,15 @@ export default function IndexPage() {
         </motion.div>
 
         {loading ? (
-          <div className="space-y-3 rounded-[28px] border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-4">
-            <Skeleton className="h-12 w-full rounded-2xl" />
-            <Skeleton className="h-20 w-full rounded-3xl" />
-            <Skeleton className="h-20 w-full rounded-3xl" />
-            <Skeleton className="h-20 w-full rounded-3xl" />
-          </div>
+          <LoadingSkeleton
+            label="Loading card data"
+            bars={[
+              { className: "h-12 w-full rounded-2xl" },
+              { className: "h-20 w-full rounded-3xl" },
+              { className: "h-20 w-full rounded-3xl" },
+              { className: "h-20 w-full rounded-3xl" },
+            ]}
+          />
         ) : error ? (
           <div className="flex flex-col gap-4 rounded-[28px] border border-[var(--md-sys-color-error)] bg-[var(--md-sys-color-error-container)] p-5 text-[var(--md-sys-color-on-error-container)]">
             <p className="text-title-medium">Card data did not load</p>
@@ -351,14 +348,6 @@ export default function IndexPage() {
                 />
               )}
 
-              <AnimatePresence>
-                {isCurrentPackComplete && (
-                  <PackReadyCelebration
-                    shouldReduceMotion={shouldReduceMotion}
-                  />
-                )}
-              </AnimatePresence>
-
               <AnimatePresence mode="wait">
                 {hasCurrentPack ? (
                   <motion.ol
@@ -394,10 +383,6 @@ export default function IndexPage() {
                     <p className="text-title-medium text-[var(--md-sys-color-on-surface)]">
                       Tap generate when you&apos;re ready.
                     </p>
-                    <p className="mt-2 max-w-sm text-body-medium text-[var(--md-sys-color-on-surface-variant)]">
-                      The next screen will turn into a numbered pull list for
-                      the ten cards.
-                    </p>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -429,7 +414,7 @@ export default function IndexPage() {
                           : { opacity: 0, y: 10 }
                       }
                       animate={{ opacity: 1, y: 0 }}
-                      className={`overflow-hidden rounded-3xl border transition-all duration-200 ${
+                      className={`overflow-hidden rounded-3xl border transition-[border-color,background-color,box-shadow] duration-200 ${
                         expandedPackId === packItem.id
                           ? "border-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] shadow-xs"
                           : "border-[var(--md-sys-color-outline-variant)] bg-transparent hover:border-[var(--md-sys-color-primary)]"
@@ -619,7 +604,12 @@ function PackCardRow({
         onClick={() => onToggle(cardKey)}
         whileHover={shouldReduceMotion ? undefined : { y: -2 }}
         whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-        className={`grid min-h-[88px] w-full grid-cols-[4rem_minmax(0,1fr)_4.5rem] items-stretch gap-3 rounded-3xl p-3 text-left ring-1 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)] ${
+        transition={
+          shouldReduceMotion
+            ? undefined
+            : { type: "spring", stiffness: 500, damping: 30 }
+        }
+        className={`grid min-h-[88px] w-full grid-cols-[4rem_minmax(0,1fr)_4.5rem] items-stretch gap-3 rounded-3xl p-3 text-left ring-1 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)] ${
           isCompleted
             ? "bg-[var(--md-sys-color-primary-container)]/35 ring-[var(--md-sys-color-primary)]/30"
             : "bg-[var(--md-sys-color-surface-container-lowest,#ffffff)] ring-[var(--md-sys-color-outline-variant)]"
@@ -658,7 +648,7 @@ function PackCardRow({
         </div>
         <div className="min-w-0 py-0.5">
           <p
-            className={`break-words text-title-medium leading-6 text-[var(--md-sys-color-on-surface)] transition-all ${
+            className={`break-words text-title-medium leading-6 text-[var(--md-sys-color-on-surface)] transition-opacity ${
               isCompleted ? "line-through opacity-60" : ""
             }`}
           >
@@ -708,46 +698,6 @@ function PackShortageNotice({
         </p>
       </div>
     </div>
-  );
-}
-
-interface PackReadyCelebrationProps {
-  shouldReduceMotion: boolean | null;
-}
-
-function PackReadyCelebration({
-  shouldReduceMotion,
-}: PackReadyCelebrationProps) {
-  return (
-    <motion.div
-      role="status"
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-      transition={{ duration: 0.24, ease: M3_STANDARD_EASING }}
-      className="mb-4 overflow-hidden rounded-3xl bg-[var(--md-sys-color-primary-container)] px-4 py-3 text-[var(--md-sys-color-on-primary-container)]"
-    >
-      <div className="flex items-center gap-3">
-        <motion.div
-          aria-hidden="true"
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : { rotate: [0, -8, 8, 0], scale: [1, 1.08, 1] }
-          }
-          transition={{ duration: 0.5, ease: M3_STANDARD_EASING }}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-primary)]"
-        >
-          <Sparkles className="h-5 w-5" />
-        </motion.div>
-        <div className="min-w-0">
-          <p className="text-title-medium">Pack ready</p>
-          <p className="text-body-medium opacity-80">
-            All done! Time to generate another?
-          </p>
-        </div>
-      </div>
-    </motion.div>
   );
 }
 

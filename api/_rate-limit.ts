@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { VercelResponse } from "@vercel/node";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { deploymentEnvironment } from "./_env.js";
 import { getFirebaseAdminApp } from "./_firebase-admin.js";
 
 export interface RateLimit {
@@ -28,11 +29,18 @@ export async function enforceRateLimit(
   const now = Date.now();
   const windowMs = windowSeconds * 1000;
   const windowIndex = Math.floor(now / windowMs);
-  const digest = createHash("sha256").update(key).digest("hex").slice(0, 32);
+  // Previews share production Firestore, so each environment gets its own
+  // bucket and key namespace rather than spending production allowances.
+  const environment = deploymentEnvironment();
+  const scopedBucket = `${environment}-${bucket}`;
+  const digest = createHash("sha256")
+    .update(`${environment}:${key}`)
+    .digest("hex")
+    .slice(0, 32);
 
   try {
     const db = getFirestore(getFirebaseAdminApp());
-    const ref = db.doc(`rateLimits/${bucket}-${digest}-${windowIndex}`);
+    const ref = db.doc(`rateLimits/${scopedBucket}-${digest}-${windowIndex}`);
     const count = await db.runTransaction(async (tx) => {
       const snapshot = await tx.get(ref);
       const current = (snapshot.get("count") as number | undefined) ?? 0;
@@ -56,7 +64,7 @@ export async function enforceRateLimit(
     res.status(429).json({ error: "Too many requests. Try again later." });
     return false;
   } catch (err) {
-    console.error(`[rate-limit:${bucket}] unavailable`, err);
+    console.error("[rate-limit] unavailable", { bucket: scopedBucket }, err);
     if (whenUnavailable === "allow") return true;
     res.status(503).json({ error: "Temporarily unavailable. Try again." });
     return false;

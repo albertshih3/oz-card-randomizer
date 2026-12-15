@@ -29,7 +29,8 @@ const PRESS_RADIUS: Record<Size, string> = {
   lg: "14px",
 };
 
-// Fast decelerate press, spring-like overshoot release (cubic-bezier approximation)
+// Fast decelerate press, intentional spring overshoot on release
+// (cubic-bezier approximation of an elastic settle).
 const MORPH_PRESS =
   "border-radius 100ms cubic-bezier(0.4, 0, 1, 1), transform 100ms cubic-bezier(0.4, 0, 1, 1)";
 const MORPH_RELEASE =
@@ -191,7 +192,7 @@ export const M3Button = forwardRef<HTMLButtonElement, M3ButtonProps>(
       if (!isPressedRef.current) return;
       isPressedRef.current = false;
       const el = e.currentTarget;
-      // Spring-like overshoot back to pill
+      // Spring-like overshoot back to the pill shape
       el.style.transition = MORPH_RELEASE;
       el.style.borderRadius = ""; // clears override; rounded-full class restores pill
       el.style.transform = "";

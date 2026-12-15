@@ -162,8 +162,17 @@ export const deleteCategory = async (
     body: JSON.stringify({ id: categoryId }),
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new CategoryError(body.error ?? "Failed to delete category.");
+    if (res.status === 409) {
+      throw new CategoryError(
+        "This category still has cards. Move or delete them first.",
+      );
+    }
+    if (res.status === 404) {
+      throw new CategoryError("This category no longer exists.");
+    }
+    throw new CategoryError(
+      "The category could not be deleted. Please try again.",
+    );
   }
   clearCategoriesCache();
 };

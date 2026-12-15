@@ -63,24 +63,11 @@ vi.mock("@heroui/switch", () => ({
     />
   ),
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    ...props
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    startContent?: React.ReactNode;
-    [key: string]: unknown;
-  }) => (
-    <button onClick={onPress} {...props}>
-      {children}
-    </button>
-  ),
-}));
+
 vi.mock("@/components/m3/linear-progress", () => ({
-  LinearProgress: () => <div data-testid="linear-progress" />,
+  LinearProgress: ({ visible }: { visible: boolean }) => (
+    <div data-testid="linear-progress" data-visible={visible} />
+  ),
 }));
 vi.mock("@/components/m3/snackbar", () => ({
   M3Snackbar: ({ message }: { message: string | null }) =>
@@ -88,6 +75,17 @@ vi.mock("@/components/m3/snackbar", () => ({
 }));
 
 import AdminCategoriesPage from "@/pages/admin/categories";
+import { AdminProgressProvider } from "@/contexts/admin-progress-context";
+import { AdminProgressSlot } from "@/components/admin/admin-progress-slot";
+
+function renderWithProgressSlot() {
+  return render(
+    <AdminProgressProvider>
+      <AdminProgressSlot />
+      <AdminCategoriesPage />
+    </AdminProgressProvider>,
+  );
+}
 
 const sampleCategories = [
   {
@@ -121,6 +119,31 @@ beforeEach(() => {
 });
 
 describe("AdminCategoriesPage — OAK-104", () => {
+  it("renders a level-1 page heading", async () => {
+    render(<AdminCategoriesPage />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /categories/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows skeleton rows until the first categories load resolves", async () => {
+    let resolveCategories = (_: unknown) => {};
+    mockGetCategories.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCategories = resolve)),
+    );
+    render(<AdminCategoriesPage />);
+
+    expect(
+      screen.getByRole("status", { name: "Loading categories" }),
+    ).toBeInTheDocument();
+
+    await act(async () => resolveCategories(sampleCategories));
+    expect(
+      screen.queryByRole("status", { name: "Loading categories" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("African Savannah")).toBeInTheDocument();
+  });
+
   it("renders category list after load", async () => {
     render(<AdminCategoriesPage />);
     await waitFor(() =>
@@ -130,15 +153,22 @@ describe("AdminCategoriesPage — OAK-104", () => {
     expect(screen.getByText("africansavanna")).toBeInTheDocument();
   });
 
-  it("shows inline load error with Retry when getCategories rejects", async () => {
-    mockGetCategories.mockRejectedValueOnce(new Error("Network error"));
+  it("shows a plain-language load error with Retry when getCategories rejects", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockGetCategories.mockRejectedValueOnce(new Error("Network error 500"));
     render(<AdminCategoriesPage />);
     await waitFor(() =>
-      expect(screen.getByText("Network error")).toBeInTheDocument(),
+      expect(
+        screen.getByText(
+          "There was a problem loading categories. Please try again.",
+        ),
+      ).toBeInTheDocument(),
     );
+    expect(screen.queryByText(/Network error 500/)).not.toBeInTheDocument();
     const retryBtn = screen.getByRole("button", { name: /retry/i });
     await userEvent.click(retryBtn);
     await waitFor(() => expect(mockGetCategories).toHaveBeenCalledTimes(2));
+    consoleSpy.mockRestore();
   });
 
   it("opens CategoryEditSheet in create mode when Add Category button pressed", async () => {
@@ -172,5 +202,23 @@ describe("AdminCategoriesPage — OAK-104", () => {
     await waitFor(() => expect(mockGetCategories).toHaveBeenCalledTimes(1));
     act(() => mockOnSaved());
     await waitFor(() => expect(mockGetCategories).toHaveBeenCalledTimes(2));
+  });
+
+  it("reports post-load refreshes through the shared progress slot, not inline", async () => {
+    renderWithProgressSlot();
+    await screen.findByText("African Savannah");
+    expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
+
+    mockGetCategories.mockReturnValueOnce(new Promise(() => {}));
+    act(() => mockOnSaved());
+    await waitFor(() =>
+      expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+        "data-visible",
+        "true",
+      ),
+    );
   });
 });

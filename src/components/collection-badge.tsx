@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { COLLECTION_COLORS } from "@/constants/collections";
+import { normalizeCategoryId } from "@/utils/validation";
 
 interface CollectionBadgeProps {
   collection: string; // ID
@@ -12,8 +13,8 @@ export const CollectionBadge = ({
   name,
   className,
 }: CollectionBadgeProps) => {
-  // Normalize collection ID to lowercase and remove spaces to match keys
-  const normalizedId = collection.toLowerCase().replace(/\s+/g, "");
+  // Legacy cards store the display name; both forms normalise to the same key.
+  const normalizedId = normalizeCategoryId(collection);
 
   const colorClass =
     COLLECTION_COLORS[normalizedId] || "bg-primary/10 text-primary";

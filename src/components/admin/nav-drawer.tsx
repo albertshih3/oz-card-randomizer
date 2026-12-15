@@ -6,7 +6,7 @@ import {
   backdropVariants,
   accordionVariants,
 } from "@/lib/motion";
-import { Skeleton } from "@heroui/skeleton";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import {
   Users,
   BarChart2,
@@ -24,6 +24,8 @@ import { useTheme } from "@/hooks/use-theme";
 import { useTutorial } from "@/contexts/tutorial-context";
 import { ModalSurface } from "@/components/m3/modal-surface";
 import { getCategories } from "@/utils/categories";
+import { reportError } from "@/lib/errors";
+import { LOGO_ALT, logoSrcForTheme } from "@/lib/branding";
 import type { Category } from "@/utils/categories";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
 
@@ -118,11 +120,15 @@ function DrawerContent({
           >
             <div className="ml-6 my-1">
               {isLoading ? (
-                <>
-                  <Skeleton className="h-9 w-full rounded-xl my-1 ml-1" />
-                  <Skeleton className="h-9 w-full rounded-xl my-1 ml-1" />
-                  <Skeleton className="h-9 w-full rounded-xl my-1 ml-1" />
-                </>
+                <LoadingSkeleton
+                  label="Loading category list"
+                  panel={false}
+                  bars={[
+                    { className: "h-9 w-full rounded-2xl" },
+                    { className: "h-9 w-full rounded-2xl" },
+                    { className: "h-9 w-full rounded-2xl" },
+                  ]}
+                />
               ) : (
                 categories.map((cat) => (
                   <button
@@ -229,6 +235,7 @@ function DrawerContent({
 export function NavDrawer({ isOpen, onClose }: NavDrawerProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { isDark } = useTheme();
   const { filters, setSelectedCategory, categoryRefreshKey } =
     useAdminFiltersContext();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -246,7 +253,7 @@ export function NavDrawer({ isOpen, onClose }: NavDrawerProps) {
         }
       })
       .catch((err) => {
-        console.error("NavDrawer: failed to load categories", err);
+        reportError(err, "load nav categories");
         if (!cancelled) setIsLoading(false);
       });
     return () => {
@@ -279,7 +286,11 @@ export function NavDrawer({ isOpen, onClose }: NavDrawerProps) {
         aria-label="Go to public site"
         className="cursor-pointer hover:opacity-80 transition-opacity"
       >
-        <img src="/csclogo.svg" alt="Oakland Zoo" className="h-8 w-auto" />
+        <img
+          src={logoSrcForTheme(isDark)}
+          alt={LOGO_ALT}
+          className="h-8 w-auto"
+        />
       </button>
       <UserButton />
     </div>

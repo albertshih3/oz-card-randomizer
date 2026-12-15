@@ -1,13 +1,30 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireApproved, clerkClient } from "../_auth.js";
-import { isValidEmail, readJsonObject } from "../_http.js";
+import { isValidEmail, noStore, readJsonObject } from "../_http.js";
 import { enforceRateLimit } from "../_rate-limit.js";
+
+/** Invitations are short-lived: a stale one must not grant approval months later. */
+const INVITATION_EXPIRY_DAYS = 14;
+
+function isDuplicateInvitationError(err: unknown): boolean {
+  if (err === null || typeof err !== "object" || !("errors" in err)) {
+    return false;
+  }
+  const errors = (err as { errors?: unknown }).errors;
+  if (!Array.isArray(errors)) return false;
+  return errors.some(
+    (entry) =>
+      entry !== null &&
+      typeof entry === "object" &&
+      (entry as { code?: unknown }).code === "duplicate_record",
+  );
+}
 
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ): Promise<void> {
-  res.setHeader("Cache-Control", "private, no-store");
+  noStore(res);
 
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -50,19 +67,33 @@ export default async function handler(
     process.env.VITE_APP_URL ??
     "https://ozboosterpacks.albertshih.org";
 
+  const invitee = email.trim();
+
   try {
     await clerkClient.invitations.createInvitation({
-      emailAddress: email.trim(),
+      emailAddress: invitee,
       redirectUrl: `${appUrl}/sign-in`,
+      expiresInDays: INVITATION_EXPIRY_DAYS,
       // Copied to the user's publicMetadata when the invitation is accepted.
       publicMetadata: { approved: true },
     });
     res.status(200).json({ success: true });
   } catch (err) {
-    console.error("[POST /api/users/invite]", err);
-    const message =
-      (err as { errors?: Array<{ message: string }> }).errors?.[0]?.message ??
-      "Failed to send invitation";
-    res.status(500).json({ error: message });
+    // Clerk's message can describe existing accounts, so it stays in the log
+    // (with who invited whom) rather than reaching the caller.
+    console.error(
+      "[POST /api/users/invite] invitation failed",
+      { inviter: userId, invitee },
+      err,
+    );
+    if (isDuplicateInvitationError(err)) {
+      res
+        .status(409)
+        .json({ error: "This email already has a pending invitation" });
+      return;
+    }
+    res
+      .status(500)
+      .json({ error: "Failed to send invitation. Please try again." });
   }
 }

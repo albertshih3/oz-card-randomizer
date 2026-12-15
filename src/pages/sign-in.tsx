@@ -8,7 +8,10 @@ import { Input } from "@heroui/input";
 import { Eye, EyeOff, Mail } from "lucide-react";
 
 import { M3Spinner } from "@/components/m3/spinner";
+import { PageTransition } from "@/components/page-transition";
 import { event } from "@/lib/gtag";
+import { extractClerkError } from "@/lib/errors";
+import { LOGO_ALT } from "@/lib/branding";
 
 const M3_EMPHASIZED_DECELERATE: [number, number, number, number] = [
   0.05, 0.7, 0.1, 1.0,
@@ -54,27 +57,11 @@ function getPanelKey(view: ViewState["view"]): PanelKey {
   return "forgot-success";
 }
 
-function extractClerkError(err: unknown): string {
-  if (
-    err !== null &&
-    typeof err === "object" &&
-    "errors" in err &&
-    Array.isArray((err as { errors: unknown[] }).errors) &&
-    (err as { errors: { longMessage?: string }[] }).errors.length > 0
-  ) {
-    return (
-      (err as { errors: { longMessage?: string }[] }).errors[0].longMessage ??
-      "An error occurred. Please try again."
-    );
-  }
-  return "An unexpected error occurred. Please try again.";
-}
-
 function ErrorBanner({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="rounded-2xl px-4 py-3 text-sm mb-5 flex items-start gap-2"
+      className="rounded-2xl px-4 py-3 text-body-medium mb-5 flex items-start gap-2"
       style={{
         background: "var(--md-sys-color-error-container)",
         color: "var(--md-sys-color-on-error-container)",
@@ -88,14 +75,14 @@ function ErrorBanner({ message }: { message: string }) {
 
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-sm mb-6 flex items-center gap-1 font-medium"
-      style={{ color: "var(--md-sys-color-primary)" }}
+    <M3Button
+      variant="text"
+      color="primary"
+      onPress={onClick}
+      className="mb-6 min-h-11"
     >
       ← Back to Sign In
-    </button>
+    </M3Button>
   );
 }
 
@@ -183,7 +170,7 @@ function OtpInput({
           onFocus={() => setFocusedIndex(i)}
           onBlur={() => setFocusedIndex(null)}
           aria-label={`Digit ${i + 1}`}
-          className="w-11 h-14 text-center text-xl font-semibold rounded-xl border-2 outline-hidden transition-all duration-150"
+          className="w-11 h-14 text-center text-headline-small rounded-xl border-2 outline-hidden transition-all duration-150"
           style={{
             backgroundColor: "transparent",
             borderColor:
@@ -388,20 +375,12 @@ export default function SignInPage() {
   }
 
   return (
-    <div
-      className="sign-in-page relative min-h-screen flex items-center justify-center px-4 py-12 overflow-hidden"
-      style={{
-        backgroundImage: "url('/flower_background.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-      }}
-    >
+    <div className="sign-in-page sign-in-background relative min-h-screen flex items-center justify-center px-4 py-12 overflow-hidden">
       {/* Overlay for readability */}
       <div className="absolute inset-0 bg-white/30" />
 
       {/* Card container */}
-      <div className="relative w-full max-w-sm z-10">
+      <PageTransition className="relative w-full max-w-sm z-10">
         <AnimatePresence mode="wait" initial={false} custom={xDirection}>
           <motion.div
             key={panelKey}
@@ -432,17 +411,17 @@ export default function SignInPage() {
                 <div className="text-center mb-8">
                   <img
                     src="/csclogo.svg"
-                    alt="Oakland Zoo"
+                    alt={LOGO_ALT}
                     className="h-14 w-auto mx-auto mb-4"
                   />
                   <h1
-                    className="text-2xl font-bold tracking-tight"
+                    className="text-headline-medium"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Admin Sign In
                   </h1>
                   <p
-                    className="text-sm mt-1"
+                    className="text-body-medium mt-1"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     Oakland Zoo Booster Pack Generator
@@ -493,20 +472,21 @@ export default function SignInPage() {
                   />
 
                   <div className="flex justify-end -mt-1">
-                    <button
-                      type="button"
-                      onClick={handleForgotPasswordClick}
-                      className="text-xs font-medium"
-                      style={{ color: "var(--md-sys-color-primary)" }}
+                    <M3Button
+                      variant="text"
+                      color="primary"
+                      size="sm"
+                      onPress={handleForgotPasswordClick}
+                      className="min-h-11"
                     >
                       Forgot password?
-                    </button>
+                    </M3Button>
                   </div>
 
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold mt-1"
+                    className="w-full mt-1"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -524,7 +504,7 @@ export default function SignInPage() {
                     }}
                   />
                   <span
-                    className="text-xs"
+                    className="text-label-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     or
@@ -551,7 +531,7 @@ export default function SignInPage() {
                 {/* Updated hint: email code requires an actual email, not a username */}
                 {!email && (
                   <p
-                    className="text-center text-xs mt-2"
+                    className="text-center text-label-medium mt-2"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     Enter your email or username above first
@@ -566,17 +546,17 @@ export default function SignInPage() {
                 <BackButton onClick={handleBackToSignIn} />
                 <div className="mb-6">
                   <h1
-                    className="text-xl font-bold mb-1"
+                    className="text-headline-small mb-1"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Check your email
                   </h1>
                   <p
-                    className="text-sm"
+                    className="text-body-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     We sent a sign-in code to{" "}
-                    <strong className="font-medium">{email}</strong>.
+                    <strong className="text-label-large">{email}</strong>.
                   </p>
                 </div>
                 {state.view === "email-code-error" && (
@@ -590,7 +570,7 @@ export default function SignInPage() {
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold"
+                    className="w-full"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -607,13 +587,13 @@ export default function SignInPage() {
                 <BackButton onClick={handleBackToSignIn} />
                 <div className="mb-6">
                   <h1
-                    className="text-xl font-bold mb-1"
+                    className="text-headline-small mb-1"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Reset password
                   </h1>
                   <p
-                    className="text-sm"
+                    className="text-body-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     Enter your email and we&apos;ll send you a reset code.
@@ -639,7 +619,7 @@ export default function SignInPage() {
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold"
+                    className="w-full"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -656,13 +636,13 @@ export default function SignInPage() {
                 <BackButton onClick={handleBackToSignIn} />
                 <div className="mb-6">
                   <h1
-                    className="text-xl font-bold mb-1"
+                    className="text-headline-small mb-1"
                     style={{ color: "var(--md-sys-color-on-surface)" }}
                   >
                     Enter reset code
                   </h1>
                   <p
-                    className="text-sm"
+                    className="text-body-medium"
                     style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                   >
                     A reset code was sent to {forgotEmail}.
@@ -715,7 +695,7 @@ export default function SignInPage() {
                   <M3Button
                     type="submit"
                     variant="filled"
-                    className="w-full font-semibold"
+                    className="w-full"
                     isLoading={isLoading}
                     spinner={<M3Spinner size="sm" color="currentColor" />}
                     isDisabled={isLoading || !signInLoaded}
@@ -736,16 +716,16 @@ export default function SignInPage() {
                     color: "var(--md-sys-color-on-primary)",
                   }}
                 >
-                  <span className="text-2xl">✓</span>
+                  <span className="text-headline-medium">✓</span>
                 </div>
                 <h1
-                  className="text-xl font-bold mb-2"
+                  className="text-headline-small mb-2"
                   style={{ color: "var(--md-sys-color-on-surface)" }}
                 >
                   Password updated
                 </h1>
                 <p
-                  className="text-sm"
+                  className="text-body-medium"
                   style={{ color: "var(--md-sys-color-on-surface-variant)" }}
                 >
                   Redirecting you to admin…
@@ -754,7 +734,7 @@ export default function SignInPage() {
             )}
           </motion.div>
         </AnimatePresence>
-      </div>
+      </PageTransition>
     </div>
   );
 }

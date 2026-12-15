@@ -71,10 +71,7 @@ function FeedbackForm({
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(
-          (data as { error?: string }).error ?? "Failed to send feedback.",
-        );
+        setError("Your feedback could not be sent. Please try again.");
         return;
       }
 
@@ -141,6 +138,7 @@ function FeedbackForm({
         </label>
         <textarea
           id={messageId}
+          aria-required="true"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Tell me what's on your mind..."

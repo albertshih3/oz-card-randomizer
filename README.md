@@ -41,12 +41,13 @@ Each booster pack contains:
 
 ## Technologies Used
 
-- **Frontend**: React + TypeScript + Vite
-- **UI Framework**: [HeroUI v2](https://heroui.com)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com)
+- **Frontend**: React 19 + TypeScript + Vite 8
+- **Design System**: Material Design 3 tokens, M3Button and named type utilities, with [HeroUI v2](https://heroui.com) for complex primitives (modals, tables, inputs)
+- **Styling**: [Tailwind CSS 4](https://tailwindcss.com)
+- **Backend/API**: Vercel Serverless Functions (`api/`) for Clerk, GA4 analytics, Firebase sessions and category deletion
 - **Database**: Firebase Firestore
-- **Authentication**: Clerk (for admin features)
-- **Excel Export**: xlsx library
+- **Authentication**: Clerk (`@clerk/react`)
+- **Excel Export**: SheetJS (`xlsx`, dynamically imported)
 - **Animations**: Framer Motion
 - **Hosting**: Vercel
 
@@ -104,23 +105,43 @@ Approval is Clerk `publicMetadata.approved`. Invitations grant it automatically.
 ## Project Structure
 
 ```
+api/                     # Vercel serverless functions
+├── _auth.ts             # requireAuth / requireApproved helpers
+├── _firebase-admin.ts   # Firebase Admin app (service-account env)
+├── _http.ts             # JSON body parsing, size guard, email validation
+├── _rate-limit.ts       # Firestore-backed rate limiter
+├── analytics/summary.ts # GA4 analytics proxy
+├── auth/firebase-token.ts # Firebase custom-token minting
+├── categories/delete.ts # Server-only empty category deletion
+├── feedback.ts          # Feedback email via Resend
+└── users/               # Clerk user list and invitations
+
 src/
-├── components/          # Reusable UI components
-│   ├── ui/             # Base UI components
-│   ├── editcard.tsx    # Card editing interface
-│   ├── navbar.tsx      # Navigation component
-│   └── theme-switch.tsx # Dark/light mode toggle
-├── pages/              # Application pages
-│   ├── index.tsx       # Main generator page
-│   ├── edit.tsx        # Admin card management
-│   ├── about.tsx       # Usage instructions
-│   └── changelog.tsx   # Version history
-├── config/             # Application configuration
-├── hooks/              # Custom React hooks
-├── layouts/            # Page layout components
-├── lib/                # Utility functions
-├── styles/             # Global styles
-└── types/              # TypeScript type definitions
+├── components/          # Shared UI components
+│   ├── admin/           # NavDrawer, CardPanel, edit sheets, AccountPanel, tutorial
+│   ├── m3/              # M3Button, spinner, progress, modal/bottom-sheet, snackbar
+│   ├── navbar.tsx       # Public navigation
+│   ├── theme-switch.tsx # Dark/light mode toggle
+│   └── ...              # Feedback dialog, error boundary, badges
+├── pages/               # Route components
+│   ├── index.tsx        # Main generator page
+│   ├── sign-in.tsx      # Custom Clerk sign-in + password reset
+│   ├── admin/           # Cards, Categories, Users and Analytics admin pages
+│   ├── about.tsx        # Usage instructions
+│   └── changelog.tsx    # Version history
+├── layouts/             # Admin and default page shells
+├── hooks/               # Custom React hooks
+├── contexts/            # Admin filter and tutorial context
+├── constants/           # Collection metadata and generation tuning
+├── utils/               # Cards, categories, pack generation, validation, API client
+├── lib/                 # Firebase, Clerk errors/reporting, analytics, storage, motion
+├── config/              # Site configuration
+├── types/               # TypeScript type definitions
+├── data/                # In-app changelog
+└── styles/              # Global M3 tokens and keyframes
+
+e2e/                     # Playwright tests with stubbed Clerk/Firebase
+rules-tests/             # Firestore rules emulator tests
 ```
 
 ## Firebase Database Structure
@@ -157,12 +178,13 @@ Each card document contains:
 3. Use the table to track which cards to pull from inventory
 4. For multiple packs, click "Create a Spreadsheet" and specify quantity
 
-### For Admins (Card Management)
+### For Admins
 
-1. Click "Edit Cards" in the navigation
-2. Sign in with approved account
-3. Add, edit, or deactivate cards as needed
-4. Contact ashih@oaklandzoo.org for access
+1. Open the Admin area from the navigation and sign in with an approved account
+2. Use Cards to add, edit, move, or deactivate cards (and manage categories)
+3. Use Categories to manage wildcard eligibility and delete empty optional sets
+4. Use Team to invite or review approved accounts, and Analytics for usage summaries
+5. Contact ashih@oaklandzoo.org for access
 
 ## Contact
 

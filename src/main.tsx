@@ -9,8 +9,8 @@ import { ClerkProvider } from "@clerk/react";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { FirebaseSessionSync } from "@/components/firebase-session-sync";
 
-import { Analytics } from "@vercel/analytics/react";
-import { initGtag } from "@/lib/gtag";
+import { DeferredAnalytics } from "@/components/deferred-analytics";
+import { initGtagWhenIdle } from "@/lib/gtag";
 
 // Clerk auth public key
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -20,8 +20,8 @@ if (!PUBLISHABLE_KEY) {
   throw new Error("Add your Clerk Publishable Key to the .env.local file");
 }
 
-// Initialize Google Analytics
-initGtag();
+// Initialize Google Analytics after first render/idle
+initGtagWhenIdle();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -34,7 +34,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             signInUrl="/sign-in"
           >
             <FirebaseSessionSync />
-            <Analytics />
+            <DeferredAnalytics />
             <App />
           </ClerkProvider>
         </Provider>

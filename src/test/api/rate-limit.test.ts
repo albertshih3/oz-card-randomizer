@@ -59,6 +59,11 @@ describe("enforceRateLimit", () => {
   beforeEach(() => {
     store.clear();
     failing.value = false;
+    vi.stubEnv("VERCEL_ENV", "production");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("allows up to the limit, then answers 429 with Retry-After", async () => {
@@ -77,6 +82,16 @@ describe("enforceRateLimit", () => {
     expect(
       await enforceRateLimit(makeRes().res, { ...LIMIT, key: "5.6.7.8" }),
     ).toBe(true);
+  });
+
+  it("keeps preview and production counters separate for the same client", async () => {
+    await enforceRateLimit(makeRes().res, LIMIT);
+    vi.stubEnv("VERCEL_ENV", "preview");
+    await enforceRateLimit(makeRes().res, LIMIT);
+    const paths = [...store.keys()];
+    expect(paths).toHaveLength(2);
+    expect(paths.some((path) => path.includes("production"))).toBe(true);
+    expect(paths.some((path) => path.includes("preview"))).toBe(true);
   });
 
   it("never stores the raw key", async () => {
@@ -99,5 +114,17 @@ describe("enforceRateLimit", () => {
         whenUnavailable: "allow",
       }),
     ).toBe(true);
+  });
+
+  it("logs a constant format string with the bucket as data when unavailable", async () => {
+    failing.value = true;
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await enforceRateLimit(makeRes().res, LIMIT);
+    expect(spy).toHaveBeenCalledWith(
+      "[rate-limit] unavailable",
+      { bucket: "production-test" },
+      expect.any(Error),
+    );
+    spy.mockRestore();
   });
 });

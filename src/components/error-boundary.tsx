@@ -1,27 +1,20 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import { M3Button } from "@/components/m3/button";
 import { AlertTriangle } from "lucide-react";
+import { reportError } from "@/lib/errors";
 
-function ErrorFallback({
-  error,
-  onReset,
-}: {
-  error: Error;
-  onReset: () => void;
-}) {
+function ErrorFallback({ onReset }: { onReset: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-6 px-4">
       <div className="flex flex-col items-center gap-4 text-center max-w-md">
         <AlertTriangle className="w-12 h-12 text-warning" />
-        <h2 className="text-xl font-semibold tracking-tight">
-          Something went wrong
-        </h2>
-        <p className="text-sm text-default-500">
+        <h2 className="text-headline-small">Something went wrong</h2>
+        <p
+          className="text-body-medium"
+          style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+        >
           An unexpected error occurred. Try reloading the page.
         </p>
-        <code className="text-xs text-default-400 break-all">
-          {error.message}
-        </code>
         <M3Button
           variant="tonal"
           color="primary"
@@ -57,7 +50,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error("[ErrorBoundary]", error, info.componentStack);
+    reportError(error, "render error");
+    if (info.componentStack) {
+      console.error("[ErrorBoundary] component stack:", info.componentStack);
+    }
     this.props.onError?.(error);
   }
 
@@ -73,9 +69,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   render() {
     if (this.state.hasError && this.state.error) {
       if (this.props.fallback !== undefined) return this.props.fallback;
-      return (
-        <ErrorFallback error={this.state.error} onReset={this.handleReset} />
-      );
+      return <ErrorFallback onReset={this.handleReset} />;
     }
     return this.props.children;
   }

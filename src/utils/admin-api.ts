@@ -6,7 +6,7 @@ export interface AdminUser {
   lastSignInAt: number | null;
 }
 
-export interface AnalyticsDayEntry {
+interface AnalyticsDayEntry {
   date: string;
   activeUsers: number;
   sessions: number;
@@ -14,7 +14,7 @@ export interface AnalyticsDayEntry {
   exports: number;
 }
 
-export interface AnalyticsPeriodTotals {
+interface AnalyticsPeriodTotals {
   activeUsers: number;
   sessions: number;
   packGenerations: number;

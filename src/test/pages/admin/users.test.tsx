@@ -64,26 +64,7 @@ vi.mock("@heroui/modal", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    isLoading,
-    isDisabled,
-    startContent,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    isLoading?: boolean;
-    isDisabled?: boolean;
-    startContent?: React.ReactNode;
-  }) => (
-    <button onClick={onPress} disabled={isDisabled} aria-busy={isLoading}>
-      {startContent}
-      {isLoading ? "Loading..." : children}
-    </button>
-  ),
-}));
+
 vi.mock("@heroui/input", () => ({
   Input: ({
     label,
@@ -138,13 +119,15 @@ vi.mock("@heroui/table", () => ({
   ),
 }));
 vi.mock("@/components/m3/linear-progress", () => ({
-  LinearProgress: () => <div data-testid="linear-progress" />,
+  LinearProgress: ({ visible }: { visible: boolean }) => (
+    <div data-testid="linear-progress" data-visible={visible} />
+  ),
 }));
 vi.mock("@/components/m3/snackbar", () => ({
   M3Snackbar: ({ message }: { message: string | null }) =>
     message ? <div role="status">{message}</div> : null,
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 vi.mock("@/components/m3/bottom-sheet", () => ({
   BottomSheet: ({
     children,
@@ -155,8 +138,26 @@ vi.mock("@/components/m3/bottom-sheet", () => ({
   }) => (isOpen ? <div data-testid="bottom-sheet">{children}</div> : null),
 }));
 
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from "@testing-library/react";
 import AdminUsersPage from "@/pages/admin/users";
+import { exception } from "@/lib/gtag";
+import { AdminProgressProvider } from "@/contexts/admin-progress-context";
+import { AdminProgressSlot } from "@/components/admin/admin-progress-slot";
+
+function renderWithProgressSlot() {
+  return render(
+    <AdminProgressProvider>
+      <AdminProgressSlot />
+      <AdminUsersPage />
+    </AdminProgressProvider>,
+  );
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -176,6 +177,75 @@ beforeEach(() => {
 });
 
 describe("AdminUsersPage — OAK-59", () => {
+  it("renders a level-1 page heading", async () => {
+    render(<AdminUsersPage />);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /users/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows skeleton rows in the Team list until the first load resolves", async () => {
+    let resolveUsers = (_: unknown) => {};
+    mockListUsers.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveUsers = resolve)),
+    );
+    render(<AdminUsersPage />);
+    await waitFor(() => expect(mockListUsers).toHaveBeenCalledTimes(1));
+
+    expect(
+      screen.getByRole("status", { name: "Loading team members" }),
+    ).toBeInTheDocument();
+
+    await act(async () =>
+      resolveUsers([
+        {
+          id: "u1",
+          email: "test@zoo.org",
+          firstName: "Test",
+          lastName: "User",
+          lastSignInAt: 1000000,
+        },
+      ]),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("status", { name: "Loading team members" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("test@zoo.org")).toBeInTheDocument();
+  });
+
+  it("reports post-load refreshes through the shared slot, not inline", async () => {
+    mockListUsers.mockResolvedValueOnce([
+      {
+        id: "u1",
+        email: "test@zoo.org",
+        firstName: "Test",
+        lastName: "User",
+        lastSignInAt: 1000000,
+      },
+    ]);
+    renderWithProgressSlot();
+    await screen.findByText("test@zoo.org");
+    expect(screen.getByTestId("linear-progress")).toHaveAttribute(
+      "data-visible",
+      "false",
+    );
+
+    mockListUsers.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: /invite/i }));
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "new@zoo.org" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send invite/i }));
+    await waitFor(() =>
+      expect(screen.getAllByTestId("linear-progress")[0]).toHaveAttribute(
+        "data-visible",
+        "true",
+      ),
+    );
+  });
+
   it("renders user list from mocked listUsers", async () => {
     mockListUsers.mockResolvedValueOnce([
       {
@@ -231,7 +301,8 @@ describe("AdminUsersPage — OAK-59", () => {
     expect(vi.mocked(event)).toHaveBeenCalledWith("user_invited", {});
   });
 
-  it("error message appears inside modal on failed invite", async () => {
+  it("shows a plain-language error inside the modal and reports failed invites", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockInviteUser.mockRejectedValueOnce(
       new Error("That email is already invited"),
     );
@@ -244,18 +315,63 @@ describe("AdminUsersPage — OAK-59", () => {
     fireEvent.click(screen.getByRole("button", { name: /send invite/i }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "That email is already invited",
+        "The invitation could not be sent. Please try again.",
       ),
     );
+    expect(
+      screen.queryByText(/That email is already invited/),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId("modal")).toBeInTheDocument();
+    expect(exception).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("invite user"),
+        fatal: false,
+      }),
+    );
+    consoleSpy.mockRestore();
   });
 
-  it("shows inline error with retry button when load fails", async () => {
+  it("shows the friendly pending-invitation message from the API", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockInviteUser.mockRejectedValueOnce(
+      new Error("This email already has a pending invitation"),
+    );
+    render(<AdminUsersPage />);
+    await waitFor(() => expect(mockListUsers).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: /invite/i }));
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "pending@zoo.org" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send invite/i }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This email already has a pending invitation",
+      ),
+    );
+    consoleSpy.mockRestore();
+  });
+
+  it("shows a plain-language inline error with retry and reports load failures", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockListUsers.mockRejectedValueOnce(new Error("Request failed (404)"));
     render(<AdminUsersPage />);
     await waitFor(() =>
-      expect(screen.getByText("Request failed (404)")).toBeInTheDocument(),
+      expect(
+        screen.getByText(
+          "There was a problem loading users. Please try again.",
+        ),
+      ).toBeInTheDocument(),
     );
+    expect(
+      screen.queryByText(/Request failed \(404\)/),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
+    expect(exception).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining("load users"),
+        fatal: false,
+      }),
+    );
+    consoleSpy.mockRestore();
   });
 });

@@ -19,12 +19,6 @@ vi.mock("react-router-dom", () => ({
   Outlet: () => <div data-testid="outlet" />,
 }));
 
-vi.mock("@/components/admin/top-app-bar", () => ({
-  TopAppBar: ({ title }: { title: string }) => (
-    <div data-testid="top-app-bar">{title}</div>
-  ),
-}));
-
 vi.mock("@/components/admin/nav-drawer", () => ({
   NavDrawer: () => <div data-testid="nav-drawer" />,
 }));
@@ -129,5 +123,13 @@ describe("AdminLayout — OAK-53", () => {
     render(<AdminLayout />);
     expect(screen.getByTestId("outlet")).toBeInTheDocument();
     expect(screen.getByTestId("nav-drawer")).toBeInTheDocument();
+  });
+
+  it("owns one overlay progress slot at the top of main", () => {
+    render(<AdminLayout />);
+    const slot = screen.getByTestId("admin-progress-slot");
+    expect(slot).toHaveClass("sticky", "top-0", "h-0");
+    expect(slot.closest("main")).not.toBeNull();
+    expect(slot.querySelector('[role="progressbar"]')).toBeInTheDocument();
   });
 });

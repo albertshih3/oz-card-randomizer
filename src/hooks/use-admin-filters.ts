@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const STORAGE_KEYS = {
   selectedCategory: "oz-admin.selectedCategory",
@@ -26,14 +27,14 @@ function readStorage(key: string, fallback: string): string {
   }
 }
 
-function readValidatedViewMode(): ViewMode {
+function readStoredViewMode(): ViewMode | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.viewMode);
     if (raw === "table" || raw === "grid" || raw === "list") return raw;
   } catch {
     /* ignore */
   }
-  return "table";
+  return null;
 }
 
 function readValidatedStatusFilter(): StatusFilter {
@@ -55,12 +56,15 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function useAdminFilters() {
+  const isSmallScreen = useMediaQuery("(max-width: 639px)");
   const [selectedCategory, setSelectedCategoryState] = useState<string>(() =>
     readStorage(STORAGE_KEYS.selectedCategory, "all"),
   );
-  const [viewMode, setViewModeState] = useState<ViewMode>(
-    readValidatedViewMode,
+  const [storedViewMode, setStoredViewMode] = useState<ViewMode | null>(
+    readStoredViewMode,
   );
+  const viewMode: ViewMode =
+    storedViewMode ?? (isSmallScreen ? "list" : "table");
   const [searchQuery, setSearchQueryState] = useState<string>(() =>
     readStorage(STORAGE_KEYS.searchQuery, ""),
   );
@@ -75,7 +79,7 @@ export function useAdminFilters() {
   }, []);
 
   const setViewMode = useCallback((value: ViewMode) => {
-    setViewModeState(value);
+    setStoredViewMode(value);
     writeStorage(STORAGE_KEYS.viewMode, value);
   }, []);
 

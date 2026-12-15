@@ -88,22 +88,6 @@ vi.mock("framer-motion", () => ({
   },
 }));
 
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    ...props
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    [key: string]: unknown;
-  }) => (
-    <button onClick={onPress} {...props}>
-      {children}
-    </button>
-  ),
-}));
-
 vi.mock("@/hooks/use-media-query", () => ({
   useMediaQuery: () => true,
 }));

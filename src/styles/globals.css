@@ -156,6 +156,25 @@
   }
 }
 
+/* Solid primary focus ring for public navbar links. */
+.navbar-link:focus-visible,
+.navbar-link[data-focus-visible="true"] {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+/* Sign-in page backdrop, preferring WebP with a JPG fallback. */
+.sign-in-background {
+  background-image: url("/flower_background.jpg");
+  background-image: image-set(
+    url("/flower_background.webp") type("image/webp"),
+    url("/flower_background.jpg") type("image/jpeg")
+  );
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 /* Sign-in card: always render with light-mode tokens regardless of global theme.
    The card uses a fixed white/glassmorphic background that never goes dark,
    so the token cascade must be locked to light values.
@@ -167,29 +186,35 @@
   --foreground: 224 71.4% 4.1%;
   --border: 220 13% 91%;
   --input: 220 13% 91%;
-  --ring: 262.1 83.3% 57.8%;
+  --ring: 211 68% 20%;
   --muted: 220 14.3% 95.9%;
   --muted-foreground: 220 8.9% 46.1%;
-  --md-sys-color-primary: #6750a4;
+  --md-sys-color-primary: #102f54;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #eaddff;
-  --md-sys-color-on-primary-container: #21005d;
-  --md-sys-color-secondary: #625b71;
+  --md-sys-color-primary-container: #d4e3f7;
+  --md-sys-color-on-primary-container: #001c37;
+  --md-sys-color-secondary: #526070;
   --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #e8def8;
-  --md-sys-color-on-secondary-container: #1d192b;
-  --md-sys-color-surface: #fef7ff;
-  --md-sys-color-surface-variant: #e7e0ec;
-  --md-sys-color-on-surface: #1c1b1f;
-  --md-sys-color-on-surface-variant: #49454f;
-  --md-sys-color-outline: #79747e;
-  --md-sys-color-outline-variant: #cac4d0;
+  --md-sys-color-secondary-container: #d6e4f7;
+  --md-sys-color-on-secondary-container: #0f1d2a;
+  --md-sys-color-tertiary: #6a5d37;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #f3e2ae;
+  --md-sys-color-on-tertiary-container: #221b00;
+  --md-sys-color-surface: #fbfcff;
+  --md-sys-color-surface-variant: #dfe3eb;
+  --md-sys-color-on-surface: #191c20;
+  --md-sys-color-on-surface-variant: #42474f;
+  --md-sys-color-outline: #727782;
+  --md-sys-color-outline-variant: #c2c7d0;
   --md-sys-color-background: #ffffff;
   --md-sys-color-on-background: #1c1b1f;
   --md-sys-color-error: #b3261e;
   --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #f9dedc;
   --md-sys-color-on-error-container: #410e0b;
+  --md-sys-color-inverse-surface: #313033;
+  --md-sys-color-inverse-on-surface: #f4eff4;
 }
 
 /* --- M3 Keyframes --- */

@@ -40,7 +40,9 @@ and exporting packs is unaffected throughout.
    `scripts/migrate-categories.mjs` (preview) and review it, then `--apply`, then
    `npx firebase deploy --only firestore:rules --project <id>`. The preview counts
    every collection, and `--apply` stops if any has no category, because the rules
-   would hide it. Rules before migration breaks the public catalog.
+   would hide it. Rules before migration breaks the public catalog. The rules now
+   also require the `env = "production"` claim, so the API that mints it must be
+   live first (Batch K).
 7. **Follow up:** add a TTL policy on `rateLimits.expiresAt`; check the browser
    console on preview for CSP report-only violations, correct the allowed origins,
    then enforce the CSP (no report endpoint is configured); turn
@@ -191,6 +193,187 @@ Firefox 128. Two intended visual changes remain: slightly different orange badge
   `hosting` block is unchanged; the site deploys through Vercel.
 - History scan for Clerk, Resend, GitHub, and private-key patterns: no matches. The
   only hits were Firebase web API keys, which are public identifiers.
+
+## Batch J — December 2026 dependency refresh
+
+This pass supersedes the Batch D versions for Motion (15), Vercel CLI (69),
+`@vercel/node` (40), Lucide (1.91) and the rest of the in-range refresh.
+
+- Every range now points at the current latest, except the documented holds
+  (`eslint` and `@eslint/js` 9.x, `typescript` 6.0.x, `@heroui/*` v2, and the
+  `xlsx` tarball), then `@vercel/node` 30→40, `vercel` 65→69,
+  `framer-motion` 14→15 and `@testing-library/jest-dom` 7→8 as majors.
+- Motion 15 writes SVG geometry as CSS (`x`/`y` become a transform, `width`/`height`
+  become style) and marks exiting `AnimatePresence` children `inert`. The tutorial
+  spotlight still masks correctly: the hole tracks the target plus its 8px padding,
+  and the dim outside it stays at 0.55 alpha. No code change was needed.
+- `vercel` 69 ships its CLI as a native optional dependency
+  (`@vercel/vc-native-darwin-arm64`); if npm skips it on a slow install,
+  `npx vercel --version` reports a failed binary download until the next
+  `npm install`.
+- `overrides` keeps only `@grpc/grpc-js` on the patched 1.x line. Forcing `tar` to
+  8.x was tried and reverted: tar 8 rewrites the stream API, so node-gyp's
+  `pipeline(res.body, ShaSum, tar.extract({...}))` throws "The streams argument
+  must be specified" and `@mapbox/node-pre-gyp`'s `readStream.pipe(tar.extract(...))`
+  throws "dest.on is not a function". tar 7.5.24, which npm installs for each
+  parent, passes those same create and extract patterns. The tar advisories
+  (critical GHSA-23hp-3jrh-7fpw plus the 7.5.x follow-ups, union range <=8.0.1)
+  are accepted as dev-only; see the table below.
+- An `undici` override was **not** kept either: npm overrides can cross exact
+  pins, but undici 5→6 is a major API change under `@vercel/node` (pinned 5.28.4)
+  and `@vercel/cli-support` (pinned 5.29.0), the same risk class as tar 8.
+  `@vercel/blob` (^6.23.0) and `firebase-tools` (^6.29.1) resolve 6.29.2 and
+  6.29.1 on their own.
+- Advisory counts: 59 total (3 critical) → 48 total (1 critical: `tar`, dev-only),
+  and `npm audit --omit=dev` 2 (1 critical) → 0. Every remaining advisory is
+  dev-only; none is reachable from the browser bundle or the deployed functions.
+- Verification after the upgrades: `npm run verify` (lint, three typechecks, 346
+  unit tests, build), `npm run test:e2e` (16) and `npm run test:rules` (29) pass.
+  `npx vercel --version` (69.1.0), `npx vercel build --help` and
+  `npx firebase --version` (15.39.0) only load each CLI and print a version or
+  help text; they do not exercise archive extraction or any other dev-tooling
+  code path.
+
+### Remaining dev-only advisories
+
+npm's suggested fixes here are all downgrades (`vercel` 65.2.0, `@vercel/node`
+4.0.0, `firebase-tools` 14.23.0); they are not applied. "Pinned in range" means
+the parent depends on a version range that contains no patched release.
+
+| Package                                                                                                                                                                                                                                  | Severity        | Parent chain                                                                                                | Why unfixed                                                                                                                                          | Revisit trigger                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `tar`                                                                                                                                                                                                                                    | critical        | `@vercel/fun`, `@vercel/container` (exact 7.5.x); `firebase-tools`, `node-gyp`, `@mapbox/node-pre-gyp` (^7) | Every 7.x is inside the advisory range (<= 8.0.1); the fix needs tar 8, an API rewrite that breaks node-gyp and node-pre-gyp extraction (see above). | Parents move to tar 8                           |
+| `firebase-tools`                                                                                                                                                                                                                         | moderate        | direct devDependency                                                                                        | The advisory affects every release ≥ 13.11.3; npm offers only 14.23.0.                                                                               | A release outside the advisory range            |
+| `glob`                                                                                                                                                                                                                                   | moderate        | `archiver-utils`, `exegesis`, `rimraf ← google-gax` (firebase-tools)                                        | Parents require glob 10.x or 13.x, all inside the advisory range; the fix is a glob major.                                                           | Parents move to glob > 14.0.5                   |
+| `archiver`, `zip-stream`, `archiver-utils`                                                                                                                                                                                               | moderate        | `firebase-tools`                                                                                            | Pinned to the affected 7.0.1 / 6.0.1 line.                                                                                                           | firebase-tools bumps archiver                   |
+| `gaxios`, `uuid`                                                                                                                                                                                                                         | moderate        | `gaxios ← firebase-tools`                                                                                   | Pinned to gaxios 6.x and uuid < 11.1.1.                                                                                                              | firebase-tools bumps gaxios                     |
+| `rimraf`, `google-gax`, `@google-cloud/pubsub`, `@opentelemetry/core`                                                                                                                                                                    | moderate        | `@google-cloud/pubsub ← firebase-tools`                                                                     | Pinned inside the affected ranges.                                                                                                                   | firebase-tools bumps pubsub                     |
+| `exegesis`, `js-yaml`                                                                                                                                                                                                                    | moderate / high | `exegesis ← exegesis-express ← firebase-tools`; `js-yaml ← @apidevtools/json-schema-ref-parser ← exegesis`  | Pinned to exegesis 4.3.0 and the js-yaml 4.0–4.3.1 range.                                                                                            | firebase-tools bumps exegesis                   |
+| `@vercel/cli-support`                                                                                                                                                                                                                    | high            | `vercel`                                                                                                    | Advisory range starts at 65.3.1, so every 69.x CLI is affected; only 65.2.0 is offered.                                                              | A vercel release outside the range              |
+| `vercel`                                                                                                                                                                                                                                 | moderate        | direct devDependency                                                                                        | The advisory range starts at 65.3.1, so every 69.x CLI is affected; npm offers only the downgrade to 65.2.0.                                         | A release outside the advisory range            |
+| `@vercel/node`                                                                                                                                                                                                                           | high            | `@vercel/cli-support ← vercel`; also a direct devDependency                                                 | Advisory range covers every version ≥ 2.1.1-canary.0.                                                                                                | Advisory range narrows or a fixed release ships |
+| `@vercel/backends`, `@vercel/cervel`, `@vercel/elysia`, `@vercel/express`, `@vercel/fastify`, `@vercel/h3`, `@vercel/hono`, `@vercel/koa`, `@vercel/nestjs`, `@vercel/remix-builder`, `@vercel/python-analysis`, `@vercel/static-config` | high / moderate | `@vercel/cli-support ← vercel` (some via `@vercel/express`)                                                 | Advisories declare `*` or an open-ended range, so no published version is clean.                                                                     | Vercel corrects the advisory ranges             |
+| `@vercel/blob`, `@vercel/oidc`, `@vercel/cli-config`, `zod`                                                                                                                                                                              | high            | `@vercel/blob ← @vercel/cli-support`; `@vercel/oidc ← @vercel/blob`; `zod ← @vercel/cli-config`             | Open-ended or exact pins (`zod < 4.6.6`, `@vercel/cli-config <= 0.3.5`).                                                                             | Vercel publishes clean transitive versions      |
+| `@vercel/python`                                                                                                                                                                                                                         | high            | `@vercel/cli-support ← vercel`                                                                              | Advisory includes every 6.14.1+ release.                                                                                                             | A release outside the advisory range            |
+| `@vercel/container`, `@vercel/hydrogen`, `@vercel/next`, `@vercel/redwood`, `@vercel/rust`, `@vercel/static-build`, `@vercel/fun`                                                                                                        | moderate / high | `@vercel/cli-support ← vercel`                                                                              | Open-ended ranges; the CLI pins these versions.                                                                                                      | Vercel publishes clean transitive versions      |
+| `undici`                                                                                                                                                                                                                                 | high            | `@vercel/node` (5.28.4) and `@vercel/cli-support` (5.29.0)                                                  | Both parents pin 5.x exactly, and undici 6 is a major API change for them, the same risk class as tar 8.                                             | Either parent moves to undici 6                 |
+| `@fastify/busboy`                                                                                                                                                                                                                        | high            | `undici ← @vercel/node / @vercel/cli-support`                                                               | Resolved by the same undici pin.                                                                                                                     | Same as undici                                  |
+| `path-to-regexp`                                                                                                                                                                                                                         | high            | `@vercel/backends`, `@vercel/express`, `@vercel/hono`, `@vercel/node`                                       | Parents pin 6.x/8.x versions inside the advisory range.                                                                                              | Vercel bumps path-to-regexp                     |
+| `minimatch`                                                                                                                                                                                                                              | high            | `@vercel/python-analysis`; `glob ← archiver-utils ← firebase-tools`                                         | Parents require minimatch 7–11 releases that are all affected.                                                                                       | Parents move to a patched minimatch             |
+| `smol-toml`                                                                                                                                                                                                                              | high            | `@vercel/cli-support`, `@vercel/container`, `@vercel/python-analysis`, `@vercel/rust`                       | Pinned inside `<= 1.8.0`.                                                                                                                            | Vercel bumps smol-toml                          |
+| `ajv`                                                                                                                                                                                                                                    | moderate        | `@vercel/static-config ← @vercel/backends ← @vercel/cervel ← @vercel/express ← @vercel/cli-support`         | Pinned to ajv 8.6.3.                                                                                                                                 | Vercel bumps ajv                                |
+| `esbuild`                                                                                                                                                                                                                                | low             | `tsx ← @vercel/node`; `tsx ← vite`                                                                          | Pinned to the 0.27.x range; the advisory is a dev-server-only low.                                                                                   | tsx/vite bump esbuild above 0.28                |
+
+`@vercel/express`, `@vercel/koa` and `@vercel/next` appear only because the CLI
+ships every framework adapter; this project imports none of them.
+
+## Batch K — security hardening (December 2026)
+
+Supersedes the relevant parts of Batches B, C, and I; see each item below.
+
+### Environment scoping of Firebase sessions
+
+Preview and Development share the production Firebase project and the same
+`FIREBASE_SERVICE_ACCOUNT_JSON` (verified in Vercel: the variable is present in
+all three environments), and previews authenticate against the test Clerk
+instance. A production-signed session minted by a preview was therefore able to
+write production data.
+
+`/api/auth/firebase-token` now puts `env` in the custom-token claims:
+`"production"` only when `VERCEL_ENV === "production"`, otherwise the
+`VERCEL_ENV` value (`"preview"`) or `"development"`. `firestore.rules` requires
+`request.auth.token.env == "production"` on every write path; reads are
+unchanged, so **previews are now read-only against production**. API writes that
+go through the Firebase Admin SDK (which bypasses rules) are refused outside
+production too: `/api/categories/delete` answers 403 before touching Firestore
+when `VERCEL_ENV !== "production"`. Previews still write their own
+environment-scoped `rateLimits` documents in the shared project (every limiter
+bucket and key is prefixed with `deploymentEnvironment()`), so they cannot spend
+production rate-limit allowances. Clerk-only routes act on the environment's own
+Clerk instance and are unchanged.
+
+**Deployment order:** deploy the API first, then `firestore.rules`. Rules that
+require `env` before the API mints it deny every write, because existing tokens
+have no `env` claim. Once the API is live, an admin's token picks up the claim on
+its next fetch; the client re-fetches when its 15-minute `approvedUntil` lease is
+within 60 seconds of expiry, so a write can fail for at most one lease after the
+rules deploy. Reloading the page also re-fetches immediately.
+
+### Feedback abuse protection
+
+- Per-client feedback limits now key IPv6 addresses by their /64 prefix, so one
+  client cannot rotate through its own /64 (or a handful of IPv4 proxies) to burn
+  the 100/day global allowance. IPv4-mapped (`::ffff:a.b.c.d`) and NAT64
+  (`64:ff9b::a.b.c.d`) addresses are unmapped to their IPv4 address first, so
+  they share one key with that IPv4 client. IPv4 keys are unchanged.
+- A missing, non-numeric, or non-finite `elapsedMs` counts as a bot. The form
+  always sends it; a direct API caller that omits it now gets the same silent
+  success as the honeypot path, with no email and no limiter spend.
+
+### Invitations
+
+`POST /api/users/invite` no longer returns Clerk's error text, which could
+describe an existing account. Failures log the inviter's Clerk user id and the
+invitee's address on the server and return a fixed message. Invitations expire
+after 14 days instead of Clerk's 30-day default, so a stale link cannot grant
+`approved: true` indefinitely.
+
+### Per-user limit before the Clerk lookup
+
+`requireApproved` now runs the Firestore limiter (60 requests/minute per Clerk
+user id) after token verification and before `clerkClient.users.getUser`. An
+unapproved signed-in user can no longer loop on a privileged route to exhaust the
+Clerk Backend API quota, which would lock out real admins. The limiter fails open
+so an outage cannot lock everyone out. This covers every route that calls
+`requireApproved`: firebase-token, users/list, users/invite, categories/delete,
+and analytics/summary.
+
+### Request body size
+
+`readJsonObject` now measures the parsed body as well as `Content-Length`, so a
+chunked request that omits the header still gets a 413 above 16 KB.
+
+### Response caching
+
+Every API handler now sets `Cache-Control: private, no-store` as its first action,
+so 405/401/403/429/5xx responses and the admin analytics summary are never stored
+in a browser or shared cache. Analytics previously used `private, max-age=300`.
+
+### Email validation
+
+`isValidEmail` allows RFC 5322 atext in the local part (letters, digits,
+`!#$%&'*+/=?^_\`{|}~-`, and apostrophes) with dots only between atoms, and
+restricts the domain to `[A-Za-z0-9-]` labels separated by dots with an
+alphabetic TLD. It still rejects quotes, angle brackets, commas, semicolons,
+whitespace, empty labels, leading/trailing/consecutive dots, and domain
+punctuation. It guards the feedback Reply-To and Clerk invitation addresses.
+
+### CI supply chain
+
+Every GitHub Action in `.github/workflows/build-and-test.yml` is pinned to a full
+commit SHA with a trailing version comment, and the build job runs
+`npm audit --omit=dev --audit-level=high` after `npm ci`.
+
+### CSP and transport headers
+
+`vercel.json` keeps `Content-Security-Policy-Report-Only` (still report-only, not
+enforcing). `script-src` no longer allows `'unsafe-inline'`; `index.html` contains
+no inline script (Vite emits an external module script). The report-only policy
+adds `https://*.analytics.google.com` and `https://clerk-telemetry.com` to
+`connect-src`, `https://*.analytics.google.com` to `img-src`, and
+`worker-src 'self' blob:` for Clerk's timer worker. `Strict-Transport-Security`
+(`max-age=63072000; includeSubDomains`) and
+`Cross-Origin-Opener-Policy: same-origin-allow-popups` (for Clerk OAuth popups)
+are now set explicitly.
+
+Verification: built the app with the e2e stub configuration
+(`e2e/vite.config.ts`), served the output with the `vercel.json` headers, and
+loaded `/`, `/about`, and `/changelog` in headless Chromium (clicking "Generate
+pack" on `/`). Zero `securitypolicyviolation` events and no console errors were
+recorded; the response carried the report-only CSP, HSTS, and COOP headers. If
+the dark-mode pre-paint inline theme script is merged into `index.html`, its
+sha256 hash must be added to `script-src` at merge; this tree does not contain
+it yet.
 
 ## Runtime note
 

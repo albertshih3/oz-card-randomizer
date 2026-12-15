@@ -75,25 +75,7 @@ vi.mock("@heroui/modal", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    isLoading,
-    startContent,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    isLoading?: boolean;
-    startContent?: React.ReactNode;
-    [key: string]: unknown;
-  }) => (
-    <button onClick={onPress} disabled={isLoading}>
-      {startContent}
-      {isLoading ? "Loading..." : children}
-    </button>
-  ),
-}));
+
 vi.mock("@heroui/input", () => ({
   Input: ({
     label,
@@ -126,7 +108,7 @@ vi.mock("@heroui/input", () => ({
     </div>
   ),
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 vi.mock("@/components/m3/bottom-sheet", () => ({
   BottomSheet: ({
     children,
@@ -262,7 +244,7 @@ describe("CategoryEditSheet — OAK-105", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the server's reason when a category cannot be deleted", async () => {
+  it("shows a plain-language message when a category cannot be deleted", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
@@ -284,8 +266,11 @@ describe("CategoryEditSheet — OAK-105", () => {
       screen.getByRole("button", { name: /delete permanently/i }),
     );
     await waitFor(() =>
-      expect(defaultProps.onError).toHaveBeenCalledWith("still has 2 cards"),
+      expect(defaultProps.onError).toHaveBeenCalledWith(
+        "This category still has cards. Move or delete them first.",
+      ),
     );
+    expect(defaultProps.onError).not.toHaveBeenCalledWith("still has 2 cards");
     vi.unstubAllGlobals();
   });
 

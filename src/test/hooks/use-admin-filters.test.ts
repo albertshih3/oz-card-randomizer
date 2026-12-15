@@ -71,6 +71,37 @@ describe("useAdminFilters", () => {
     expect(result.current.filters.viewMode).toBe("table");
   });
 
+  it("defaults to list on small screens when no view preference is saved", () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes("max-width: 639px"),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+    const { result } = renderHook(() => useAdminFilters());
+    expect(result.current.filters.viewMode).toBe("list");
+  });
+
+  it("keeps a saved view preference on small screens", () => {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation(() => ({
+        matches: true,
+        media: "",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+    localStorage.setItem("oz-admin.viewMode", "table");
+    const { result } = renderHook(() => useAdminFilters());
+    expect(result.current.filters.viewMode).toBe("table");
+  });
+
   it("falls back to default when statusFilter in localStorage is invalid", () => {
     localStorage.setItem("oz-admin.statusFilter", "bogus");
     const { result } = renderHook(() => useAdminFilters());

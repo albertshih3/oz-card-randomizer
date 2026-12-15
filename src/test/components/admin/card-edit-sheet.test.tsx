@@ -64,26 +64,7 @@ vi.mock("@heroui/modal", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    isLoading,
-    isDisabled,
-    startContent,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    isLoading?: boolean;
-    isDisabled?: boolean;
-    startContent?: React.ReactNode;
-  }) => (
-    <button onClick={onPress} disabled={isDisabled} aria-busy={isLoading}>
-      {startContent}
-      {isLoading ? "Loading..." : children}
-    </button>
-  ),
-}));
+
 vi.mock("@heroui/input", () => ({
   Input: ({
     value,
@@ -151,7 +132,7 @@ vi.mock("@heroui/switch", () => ({
 vi.mock("@/hooks/use-media-query", () => ({
   useMediaQuery: () => false, // desktop mode
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 
 // Helper to filter non-DOM props from motion mock
 function filterDomProps(
@@ -183,6 +164,7 @@ function filterDomProps(
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { CardEditSheet } from "@/components/admin/card-edit-sheet";
 import { addDoc, deleteDoc } from "firebase/firestore";
+import { exception } from "@/lib/gtag";
 
 const testCategories = [
   {
@@ -266,6 +248,40 @@ describe("CardEditSheet — OAK-55", () => {
       number: "42",
       active: true,
     });
+  });
+
+  it("reports a save failure to GA4 and tells the user", async () => {
+    vi.mocked(addDoc).mockRejectedValueOnce(new Error("permission-denied"));
+    const onError = vi.fn();
+    render(
+      <CardEditSheet
+        mode="create"
+        categories={testCategories}
+        isOpen={true}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+        onError={onError}
+      />,
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: /card name/i }), {
+      target: { value: "Test Card" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /card number/i }), {
+      target: { value: "42" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /collection/i }), {
+      target: { value: "africansavanna" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => {
+      expect(exception).toHaveBeenCalledWith({
+        description: "save card: Error: permission-denied",
+        fatal: false,
+      });
+    });
+    expect(onError).toHaveBeenCalledWith("Failed to save card.");
   });
 
   it("calls onSaved after successful create", async () => {

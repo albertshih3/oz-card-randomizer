@@ -65,26 +65,7 @@ vi.mock("@heroui/modal", () => ({
     <div>{children}</div>
   ),
 }));
-vi.mock("@heroui/button", () => ({
-  Button: ({
-    children,
-    onPress,
-    isLoading,
-    isDisabled,
-    startContent,
-  }: {
-    children: React.ReactNode;
-    onPress?: () => void;
-    isLoading?: boolean;
-    isDisabled?: boolean;
-    startContent?: React.ReactNode;
-  }) => (
-    <button onClick={onPress} disabled={isDisabled} aria-busy={isLoading}>
-      {startContent}
-      {isLoading ? "Loading..." : children}
-    </button>
-  ),
-}));
+
 vi.mock("@heroui/input", () => ({
   Input: ({
     value,
@@ -152,7 +133,7 @@ vi.mock("@heroui/switch", () => ({
 vi.mock("@/hooks/use-media-query", () => ({
   useMediaQuery: () => false,
 }));
-vi.mock("@/lib/gtag", () => ({ event: vi.fn() }));
+vi.mock("@/lib/gtag", () => ({ event: vi.fn(), exception: vi.fn() }));
 
 function filterDomProps(
   props: Record<string, unknown>,
