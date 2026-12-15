@@ -87,8 +87,6 @@ export default function IndexPage() {
     .join("|");
   const completedCount = completedCardKeys.size;
   const isAllPulled = hasCurrentPack && completedCount === currentPack.length;
-  // "Pack ready" needs a full pack, not merely every available card pulled.
-  const isCurrentPackComplete = isAllPulled && currentPack.length === PACK_SIZE;
   const packProgress = hasCurrentPack
     ? Math.round((completedCount / currentPack.length) * 100)
     : 0;
@@ -349,14 +347,6 @@ export default function IndexPage() {
                   missing={currentMissing}
                 />
               )}
-
-              <AnimatePresence>
-                {isCurrentPackComplete && (
-                  <PackReadyCelebration
-                    shouldReduceMotion={shouldReduceMotion}
-                  />
-                )}
-              </AnimatePresence>
 
               <AnimatePresence mode="wait">
                 {hasCurrentPack ? (
@@ -712,46 +702,6 @@ function PackShortageNotice({
         </p>
       </div>
     </div>
-  );
-}
-
-interface PackReadyCelebrationProps {
-  shouldReduceMotion: boolean | null;
-}
-
-function PackReadyCelebration({
-  shouldReduceMotion,
-}: PackReadyCelebrationProps) {
-  return (
-    <motion.div
-      role="status"
-      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-      transition={{ duration: 0.24, ease: M3_STANDARD_EASING }}
-      className="mb-4 overflow-hidden rounded-3xl bg-[var(--md-sys-color-primary-container)] px-4 py-3 text-[var(--md-sys-color-on-primary-container)]"
-    >
-      <div className="flex items-center gap-3">
-        <motion.div
-          aria-hidden="true"
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : { rotate: [0, -8, 8, 0], scale: [1, 1.08, 1] }
-          }
-          transition={{ duration: 0.5, ease: M3_STANDARD_EASING }}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-primary)]"
-        >
-          <Sparkles className="h-5 w-5" />
-        </motion.div>
-        <div className="min-w-0">
-          <p className="text-title-medium">Pack ready</p>
-          <p className="text-body-medium opacity-80">
-            All done! Time to generate another?
-          </p>
-        </div>
-      </div>
-    </motion.div>
   );
 }
 

@@ -248,20 +248,20 @@ describe("IndexPage", () => {
     collection: "africansavanna",
   }));
 
-  it("celebrates when every card in a full pack has been pulled", async () => {
+  it("does not show a pack ready banner when every card in a full pack has been pulled", async () => {
     mockBoosterPacks = [fullPack];
     render(<IndexPage />);
-
-    expect(screen.queryByText("Pack ready")).not.toBeInTheDocument();
 
     for (const checkbox of await screen.findAllByRole("checkbox")) {
       fireEvent.click(checkbox);
     }
 
-    expect(await screen.findByText("Pack ready")).toBeInTheDocument();
+    expect(await screen.findByText("10 of 10 pulled")).toBeInTheDocument();
+    expect(await screen.findByText("Generate another")).toBeInTheDocument();
+    expect(screen.queryByText("Pack ready")).not.toBeInTheDocument();
     expect(
-      screen.getByText("All done! Time to generate another?"),
-    ).toBeInTheDocument();
+      screen.queryByText("All done! Time to generate another?"),
+    ).not.toBeInTheDocument();
   });
 
   it("warns about an incomplete pack and never calls it ready", async () => {
@@ -282,6 +282,9 @@ describe("IndexPage", () => {
 
     expect(await screen.findByText("9 of 9 pulled")).toBeInTheDocument();
     expect(screen.queryByText("Pack ready")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("All done! Time to generate another?"),
+    ).not.toBeInTheDocument();
   });
 
   it("disables generation when the catalog failed to load", async () => {
