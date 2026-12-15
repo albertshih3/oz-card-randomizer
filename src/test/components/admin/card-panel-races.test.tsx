@@ -4,9 +4,10 @@ import {
   screen,
   waitFor,
   fireEvent,
+  within,
 } from "@testing-library/react";
 
-const { readCollections, updateDoc, filters } = vi.hoisted(() => ({
+const { readCollections, updateDoc, filters, mediaState } = vi.hoisted(() => ({
   readCollections: vi.fn(),
   updateDoc: vi.fn(),
   filters: {
@@ -15,6 +16,11 @@ const { readCollections, updateDoc, filters } = vi.hoisted(() => ({
     searchQuery: "",
     statusFilter: "all" as "all" | "active" | "inactive",
   },
+  mediaState: { isMobile: false },
+}));
+
+vi.mock("@/hooks/use-media-query", () => ({
+  useMediaQuery: () => mediaState.isMobile,
 }));
 
 vi.mock("@/utils/cards", () => ({ readCollections }));
@@ -78,6 +84,7 @@ describe("CardPanel data races", () => {
     filters.viewMode = "list";
     filters.searchQuery = "";
     filters.statusFilter = "all";
+    mediaState.isMobile = false;
   });
 
   it("uses M3 on-surface-variant for the search placeholder and table headers", async () => {
@@ -197,6 +204,48 @@ describe("CardPanel data races", () => {
         "false",
       ),
     );
+  });
+
+  it("sorts the mobile list view and toggles direction from the sort control", async () => {
+    mediaState.isMobile = true;
+    const zebra = { ...card("Zebra"), id: "z", number: "2" };
+    const aardvark = { ...card("Aardvark"), id: "a", number: "10" };
+    const lion = { ...card("Lion"), id: "l", number: "1" };
+    readCollections.mockResolvedValueOnce(result(zebra, aardvark, lion));
+    render(<CardPanel />);
+
+    const editButtons = () => screen.getAllByRole("button", { name: /^Edit / });
+    const names = () =>
+      editButtons().map((button) => button.getAttribute("aria-label"));
+
+    await screen.findByText("Zebra");
+    // Default sort is Name ascending, shared with the desktop table.
+    expect(names()).toEqual(["Edit Aardvark", "Edit Lion", "Edit Zebra"]);
+
+    const select = screen.getByRole("combobox", { name: /sort by/i });
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Name", "Number", "Collection", "Active"]);
+
+    fireEvent.change(select, { target: { value: "number" } });
+    expect(names()).toEqual(["Edit Lion", "Edit Zebra", "Edit Aardvark"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sort descending" }));
+    expect(names()).toEqual(["Edit Aardvark", "Edit Zebra", "Edit Lion"]);
+    expect(
+      screen.getByRole("button", { name: "Sort ascending" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the mobile sort control hidden on desktop", async () => {
+    readCollections.mockResolvedValueOnce(result(card("Lion")));
+    render(<CardPanel />);
+    await screen.findByText("Lion");
+    expect(
+      screen.queryByRole("combobox", { name: /sort by/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("allows one write per card until it finishes", async () => {

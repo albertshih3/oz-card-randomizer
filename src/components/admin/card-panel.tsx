@@ -18,6 +18,7 @@ import {
   REQUIRED_COLLECTION_IDS,
 } from "@/constants/collections";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { ViewMode } from "@/hooks/use-admin-filters";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
@@ -36,7 +37,15 @@ import { Input } from "@heroui/input";
 import { Select, SelectItem } from "@heroui/select";
 import { Switch } from "@heroui/switch";
 import { M3Button } from "@/components/m3/button";
-import { Table2, LayoutGrid, List, Plus, Pencil } from "lucide-react";
+import {
+  Table2,
+  LayoutGrid,
+  List,
+  Plus,
+  Pencil,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import type { Card } from "@/types/index";
 
 interface SortDescriptor {
@@ -61,6 +70,7 @@ export function CardPanel() {
   const { filters, setViewMode, setSearchQuery, setStatusFilter } =
     useAdminFiltersContext();
   const { getToken } = useAuth();
+  const isMobile = useMediaQuery("(max-width: 639px)");
 
   const [cards, setCards] = useState<Card[]>([]);
   const [isPending, setIsPending] = useState(false);
@@ -164,16 +174,8 @@ export function CardPanel() {
       });
     }
 
-    // List: sort by card number ascending
-    if (filters.viewMode === "list") {
-      return [...filtered].sort((a, b) => {
-        const pa = parseInt(String(a.number ?? ""), 10);
-        const pb = parseInt(String(b.number ?? ""), 10);
-        return (isNaN(pa) ? 0 : pa) - (isNaN(pb) ? 0 : pb);
-      });
-    }
-
-    // Table: user-controlled sort via sortDescriptor
+    // List and table share the user-controlled sortDescriptor so switching
+    // views keeps the same order.
     return [...filtered].sort((a, b) => {
       let cmp = 0;
       switch (sortDescriptor.column) {
@@ -377,6 +379,68 @@ export function CardPanel() {
             {malformedCount > 0 &&
               ` · ${malformedCount} hidden because of missing data`}
           </p>
+
+          {filters.viewMode === "list" && isMobile && (
+            <div className="mb-3 flex items-center gap-2">
+              <label
+                htmlFor="card-list-sort"
+                className="text-label-medium"
+                style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+              >
+                Sort by
+              </label>
+              <select
+                id="card-list-sort"
+                value={sortDescriptor.column}
+                onChange={(event) =>
+                  setSortDescriptor((prev) => ({
+                    ...prev,
+                    column: event.target.value as SortDescriptor["column"],
+                  }))
+                }
+                className="min-h-11 rounded-xl border px-3 text-body-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
+                style={{
+                  background: "var(--md-sys-color-surface)",
+                  color: "var(--md-sys-color-on-surface)",
+                  borderColor: "var(--md-sys-color-outline-variant)",
+                }}
+              >
+                <option value="name">Name</option>
+                <option value="number">Number</option>
+                <option value="collection">Collection</option>
+                <option value="active">Active</option>
+              </select>
+              <button
+                type="button"
+                onClick={() =>
+                  setSortDescriptor((prev) => ({
+                    ...prev,
+                    direction:
+                      prev.direction === "ascending"
+                        ? "descending"
+                        : "ascending",
+                  }))
+                }
+                aria-label={
+                  sortDescriptor.direction === "ascending"
+                    ? "Sort descending"
+                    : "Sort ascending"
+                }
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
+                style={{
+                  background: "var(--md-sys-color-surface)",
+                  color: "var(--md-sys-color-on-surface)",
+                  borderColor: "var(--md-sys-color-outline-variant)",
+                }}
+              >
+                {sortDescriptor.direction === "ascending" ? (
+                  <ArrowUp size={16} aria-hidden="true" />
+                ) : (
+                  <ArrowDown size={16} aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          )}
 
           {!isPending && !loadError && filteredCards.length === 0 && (
             <p
