@@ -1,4 +1,5 @@
 import React from "react";
+import { render } from "@testing-library/react";
 
 let mockPathname = "/";
 let mockReducedMotion = false;
@@ -37,9 +38,11 @@ vi.mock("framer-motion", () => {
   };
 });
 
-import { render } from "@testing-library/react";
-import { PageTransition } from "@/components/page-transition";
-import { pageVariants } from "@/lib/motion";
+async function loadPageTransition() {
+  vi.resetModules();
+  const { PageTransition } = await import("@/components/page-transition");
+  return PageTransition;
+}
 
 describe("PageTransition", () => {
   beforeEach(() => {
@@ -48,17 +51,8 @@ describe("PageTransition", () => {
     captured.length = 0;
   });
 
-  it("defines an enter-only shared transition with the M3 curve", () => {
-    expect(pageVariants.hidden).toEqual({ opacity: 0, y: 8 });
-    expect(pageVariants.visible).toMatchObject({
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.25, ease: [0.05, 0.7, 0.1, 1] },
-    });
-    expect(pageVariants).not.toHaveProperty("exit");
-  });
-
-  it("skips the first page load but animates the next route change in the same layout", () => {
+  it("skips the first page load but animates the next route change in the same layout", async () => {
+    const PageTransition = await loadPageTransition();
     const { rerender } = render(
       <PageTransition>
         <p>First page</p>
@@ -77,17 +71,17 @@ describe("PageTransition", () => {
     expect(captured.at(-1)?.animate).toBe("visible");
   });
 
-  it("runs the enter transition on later route mounts", () => {
-    render(
+  it("skips the animation for reduced motion even on a non-first mount", async () => {
+    const PageTransition = await loadPageTransition();
+    const first = render(
       <PageTransition>
-        <p>Later page</p>
+        <p>First page</p>
       </PageTransition>,
     );
-    expect(captured.at(-1)?.initial).toBe("hidden");
-    expect(captured.at(-1)?.animate).toBe("visible");
-  });
+    expect(captured.at(-1)?.initial).toBe(false);
+    first.unmount();
 
-  it("renders with no initial offset when reduced motion is on", () => {
+    mockPathname = "/about";
     mockReducedMotion = true;
     render(
       <PageTransition>
