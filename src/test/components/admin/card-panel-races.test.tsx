@@ -135,6 +135,7 @@ describe("CardPanel data races", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Failed to load cards.",
     );
+    expect(screen.queryByText(/0 cards/)).not.toBeInTheDocument();
     expect(screen.queryByText("No cards yet.")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));

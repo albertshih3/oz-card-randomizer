@@ -498,16 +498,21 @@ export function CardPanel() {
         </>
       ) : (
         <>
-          {/* Card count */}
-          <p
-            className="text-body-medium mb-3"
-            style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-          >
-            {filteredCards.length} card{filteredCards.length !== 1 ? "s" : ""}
-            {filters.selectedCategory !== "all" ? " in selected category" : ""}
-            {malformedCount > 0 &&
-              ` · ${malformedCount} hidden because of missing data`}
-          </p>
+          {/* Card count stays hidden until a load succeeds */}
+          {hasLoaded && (
+            <p
+              className="text-body-medium mb-3"
+              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+            >
+              {filteredCards.length} card
+              {filteredCards.length !== 1 ? "s" : ""}
+              {filters.selectedCategory !== "all"
+                ? " in selected category"
+                : ""}
+              {malformedCount > 0 &&
+                ` · ${malformedCount} hidden because of missing data`}
+            </p>
+          )}
 
           {sortControl}
 
