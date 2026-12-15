@@ -46,6 +46,7 @@ Web application for generating randomized trading card booster packs for the Oak
 - **State Management**: React hooks/context for UI state; Firestore reads through `src/utils/cards.ts`; preferences through `src/lib/safe-storage.ts`.
 - **Error Handling**: Global **ErrorBoundary**; `extractClerkError` and `reportError` live in `src/lib/errors.ts`. Catch blocks call `reportError(err, context)`, which tiers logging in one place: the raw error goes to `console.error` and a non-fatal GA4 `exception` event (description capped at 100 characters; Clerk errors send only the code, never message text that may contain user data), while the user sees plain-language copy.
 - **Typography Enforcement**: All admin and sign-in UI must use M3 named type utilities (`text-label-large`, `text-body-medium`, etc.). Raw Tailwind type classes (`text-xs`, `text-sm`, `font-semibold`) are not permitted there.
+- **Loading indicators**: Skeletons cover a page's first load; the shared admin top progress bar (`useAdminProgress` → `AdminProgressSlot`) is only for refreshes or background work after content is on screen (e.g. analytics range change, retry, saving).
 - **Button Standard**: Use `M3Button` from `src/components/m3/button.tsx` for text and labelled action buttons. `@heroui/button` is no longer used anywhere in the codebase (fully migrated — 43 instances across 15 files replaced). HeroUI variant → M3Button mapping: `color="primary"` → `variant="filled"`; `variant="flat"` → `variant="tonal"`; `variant="bordered"` → `variant="outlined"`; `variant="shadow"` → `variant="elevated"`; `variant="light"` → `variant="text"`; append `color="error"` to any of the above when the original used `color="danger"`. `color="success"` maps to `variant="filled"` (no M3 success token). The `spinner` prop is accepted but ignored — `M3Button` always renders `M3Spinner` when `isLoading` is true. Icon buttons, chips and list-row buttons may be native `<button>` elements, provided each has an accessible name, a visible focus ring and a hit area of at least 44px.
 
 ---
@@ -59,7 +60,6 @@ Web application for generating randomized trading card booster packs for the Oak
 - **Catalog data**: Read cards through `parseCard`, which assigns identity from the snapshot. Legacy cards have integer `number` values and extra fields.
 - **Category deletion**: Server-only (`api/categories/delete.ts`). Required sets cannot be deleted, and populated categories are refused.
 - **Performance**: Use `React.lazy()` for all admin routes; defer heavy libraries (`xlsx`) via dynamic imports.
-- **Loading indicators**: Skeletons cover a page's first load; the shared admin top progress bar (`useAdminProgress` → `AdminProgressSlot`) is only for refreshes or background work after content is on screen (e.g. analytics range change, retry, saving).
 
 ---
 
