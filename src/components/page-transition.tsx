@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { pageVariants } from "@/lib/motion";
@@ -14,13 +14,16 @@ interface PageTransitionProps {
 export function PageTransition({ children, className }: PageTransitionProps) {
   const { pathname } = useLocation();
   const shouldReduceMotion = useReducedMotion();
-  const [isFirstLoad] = useState(() => !hasAnimatedInitialPage);
+  // Only the first mount of the app skips the enter animation; a layout that
+  // stays mounted across routes must still animate later pathname changes.
+  const isFirstLoad = useRef(!hasAnimatedInitialPage);
 
   useEffect(() => {
     hasAnimatedInitialPage = true;
+    isFirstLoad.current = false;
   }, []);
 
-  const skipAnimation = shouldReduceMotion || isFirstLoad;
+  const skipAnimation = shouldReduceMotion || isFirstLoad.current;
 
   return (
     <motion.div

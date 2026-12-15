@@ -37,7 +37,7 @@ vi.mock("framer-motion", () => {
   };
 });
 
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { PageTransition } from "@/components/page-transition";
 import { pageVariants } from "@/lib/motion";
 
@@ -58,32 +58,33 @@ describe("PageTransition", () => {
     expect(pageVariants).not.toHaveProperty("exit");
   });
 
-  it("skips the animation on the very first page load", () => {
-    render(
+  it("skips the first page load but animates the next route change in the same layout", () => {
+    const { rerender } = render(
       <PageTransition>
         <p>First page</p>
       </PageTransition>,
     );
     expect(captured.at(-1)?.initial).toBe(false);
     expect(captured.at(-1)?.animate).toBe("visible");
-  });
 
-  it("runs the enter transition on subsequent route changes", () => {
-    const { rerender } = render(
+    mockPathname = "/about";
+    rerender(
       <PageTransition>
         <p>Second page</p>
       </PageTransition>,
     );
     expect(captured.at(-1)?.initial).toBe("hidden");
     expect(captured.at(-1)?.animate).toBe("visible");
+  });
 
-    mockPathname = "/about";
-    rerender(
+  it("runs the enter transition on later route mounts", () => {
+    render(
       <PageTransition>
-        <p>Third page</p>
+        <p>Later page</p>
       </PageTransition>,
     );
-    expect(screen.getByText("Third page")).toBeInTheDocument();
+    expect(captured.at(-1)?.initial).toBe("hidden");
+    expect(captured.at(-1)?.animate).toBe("visible");
   });
 
   it("renders with no initial offset when reduced motion is on", () => {
