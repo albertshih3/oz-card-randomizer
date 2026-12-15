@@ -160,6 +160,16 @@ export function CardPanel() {
     column: "name",
     direction: "ascending",
   });
+  const [hasChosenSort, setHasChosenSort] = useState(false);
+
+  // Until the user chooses a sort, list opens by Number ascending (as on
+  // main) while table opens by Name ascending. Once chosen, it is shared.
+  const effectiveSortDescriptor = useMemo<SortDescriptor>(() => {
+    if (hasChosenSort) return sortDescriptor;
+    return filters.viewMode === "list"
+      ? { column: "number", direction: "ascending" }
+      : { column: "name", direction: "ascending" };
+  }, [hasChosenSort, sortDescriptor, filters.viewMode]);
 
   // Merge Firestore category display names with hardcoded ones, Firestore wins
   const categoryDisplayMap = useMemo(() => {
@@ -246,11 +256,10 @@ export function CardPanel() {
       });
     }
 
-    // List and table share the user-controlled sortDescriptor so switching
-    // views keeps the same order.
+    // List and table share the effective sort so switching views keeps order.
     return [...filtered].sort((a, b) => {
       let cmp = 0;
-      switch (sortDescriptor.column) {
+      switch (effectiveSortDescriptor.column) {
         case "name":
           cmp = String(a.name ?? "").localeCompare(String(b.name ?? ""));
           break;
@@ -269,14 +278,14 @@ export function CardPanel() {
           cmp = Number(b.active) - Number(a.active);
           break;
       }
-      return sortDescriptor.direction === "descending" ? -cmp : cmp;
+      return effectiveSortDescriptor.direction === "descending" ? -cmp : cmp;
     });
   }, [
     cards,
     filters.searchQuery,
     filters.statusFilter,
     filters.viewMode,
-    sortDescriptor,
+    effectiveSortDescriptor,
     categoryDisplayMap,
   ]);
 
@@ -324,19 +333,29 @@ export function CardPanel() {
   const showSkeleton = !hasLoaded && !loadError;
   useAdminProgress((isPending && hasLoaded) || togglingKeys.size > 0);
 
+  const chooseSort = (next: SortDescriptor) => {
+    setSortDescriptor(next);
+    setHasChosenSort(true);
+  };
+
   const sortControl =
     filters.viewMode === "list" && isMobile ? (
       <CardListSortControl
-        sortDescriptor={sortDescriptor}
+        sortDescriptor={effectiveSortDescriptor}
         onColumnChange={(column) =>
-          setSortDescriptor((prev) => ({ ...prev, column }))
+          chooseSort({
+            ...effectiveSortDescriptor,
+            column,
+          })
         }
         onToggleDirection={() =>
-          setSortDescriptor((prev) => ({
-            ...prev,
+          chooseSort({
+            ...effectiveSortDescriptor,
             direction:
-              prev.direction === "ascending" ? "descending" : "ascending",
-          }))
+              effectiveSortDescriptor.direction === "ascending"
+                ? "descending"
+                : "ascending",
+          })
         }
       />
     ) : null;
@@ -503,9 +522,9 @@ export function CardPanel() {
                       classNames={{
                         th: "text-[var(--md-sys-color-on-surface-variant)] data-[hover=true]:text-[var(--md-sys-color-on-surface)]",
                       }}
-                      sortDescriptor={sortDescriptor}
+                      sortDescriptor={effectiveSortDescriptor}
                       onSortChange={(descriptor) =>
-                        setSortDescriptor(descriptor as SortDescriptor)
+                        chooseSort(descriptor as SortDescriptor)
                       }
                     >
                       <TableHeader>

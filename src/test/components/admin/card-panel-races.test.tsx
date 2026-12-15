@@ -206,37 +206,79 @@ describe("CardPanel data races", () => {
     );
   });
 
-  it("sorts the mobile list view and toggles direction from the sort control", async () => {
+  it("defaults the mobile list to Number ascending and shares an explicit sort with the table", async () => {
     mediaState.isMobile = true;
     const zebra = { ...card("Zebra"), id: "z", number: "2" };
     const aardvark = { ...card("Aardvark"), id: "a", number: "10" };
     const lion = { ...card("Lion"), id: "l", number: "1" };
     readCollections.mockResolvedValueOnce(result(zebra, aardvark, lion));
-    render(<CardPanel />);
+    const view = render(<CardPanel />);
 
     const editButtons = () => screen.getAllByRole("button", { name: /^Edit / });
     const names = () =>
       editButtons().map((button) => button.getAttribute("aria-label"));
 
     await screen.findByText("Zebra");
-    // Default sort is Name ascending, shared with the desktop table.
-    expect(names()).toEqual(["Edit Aardvark", "Edit Lion", "Edit Zebra"]);
+    // List opens by Number ascending, as on main, and the control shows it.
+    expect(names()).toEqual(["Edit Lion", "Edit Zebra", "Edit Aardvark"]);
 
-    const select = screen.getByRole("combobox", { name: /sort by/i });
+    const select = screen.getByRole("combobox", {
+      name: /sort by/i,
+    }) as HTMLSelectElement;
+    expect(select.value).toBe("number");
     expect(
       within(select)
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toEqual(["Name", "Number", "Collection", "Active"]);
 
-    fireEvent.change(select, { target: { value: "number" } });
-    expect(names()).toEqual(["Edit Lion", "Edit Zebra", "Edit Aardvark"]);
+    fireEvent.change(select, { target: { value: "name" } });
+    expect(names()).toEqual(["Edit Aardvark", "Edit Lion", "Edit Zebra"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Sort descending" }));
-    expect(names()).toEqual(["Edit Aardvark", "Edit Zebra", "Edit Lion"]);
+    expect(names()).toEqual(["Edit Zebra", "Edit Lion", "Edit Aardvark"]);
     expect(
       screen.getByRole("button", { name: "Sort ascending" }),
     ).toBeInTheDocument();
+
+    // The explicit sort carries over when switching to the table view.
+    mediaState.isMobile = false;
+    filters.viewMode = "table";
+    view.rerender(<CardPanel />);
+    await screen.findByRole("columnheader", { name: /name/i });
+    await waitFor(() =>
+      expect(names()).toEqual(["Edit Zebra", "Edit Lion", "Edit Aardvark"]),
+    );
+  });
+
+  it("opens the desktop table sorted by Name ascending and shares a header sort with the mobile list", async () => {
+    filters.viewMode = "table";
+    const zebra = { ...card("Zebra"), id: "z", number: "2" };
+    const aardvark = { ...card("Aardvark"), id: "a", number: "10" };
+    const lion = { ...card("Lion"), id: "l", number: "1" };
+    readCollections.mockResolvedValueOnce(result(zebra, aardvark, lion));
+    const view = render(<CardPanel />);
+
+    const names = () =>
+      screen
+        .getAllByRole("button", { name: /^Edit / })
+        .map((button) => button.getAttribute("aria-label"));
+
+    await screen.findByRole("columnheader", { name: /name/i });
+    expect(names()).toEqual(["Edit Aardvark", "Edit Lion", "Edit Zebra"]);
+
+    fireEvent.click(screen.getByRole("columnheader", { name: /number/i }));
+    await waitFor(() =>
+      expect(names()).toEqual(["Edit Lion", "Edit Zebra", "Edit Aardvark"]),
+    );
+
+    mediaState.isMobile = true;
+    filters.viewMode = "list";
+    view.rerender(<CardPanel />);
+    const select = (await screen.findByRole("combobox", {
+      name: /sort by/i,
+    })) as HTMLSelectElement;
+    expect(select.value).toBe("number");
   });
 
   it("keeps the mobile sort control hidden on desktop", async () => {
