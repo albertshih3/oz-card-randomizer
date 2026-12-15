@@ -226,6 +226,7 @@ describe("CardPanel data races", () => {
       name: /sort by/i,
     }) as HTMLSelectElement;
     expect(select.value).toBe("number");
+    expect(select).toHaveClass("text-body-large");
     expect(
       within(select)
         .getAllByRole("option")

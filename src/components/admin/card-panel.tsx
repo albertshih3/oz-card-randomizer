@@ -101,7 +101,7 @@ function CardListSortControl({
         onChange={(event) =>
           onColumnChange(event.target.value as SortDescriptor["column"])
         }
-        className="min-h-11 rounded-xl border px-3 text-body-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
+        className="min-h-11 rounded-xl border px-3 text-body-large focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)]"
         style={{
           background: "var(--md-sys-color-surface)",
           color: "var(--md-sys-color-on-surface)",
