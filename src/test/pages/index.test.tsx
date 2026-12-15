@@ -141,6 +141,15 @@ describe("IndexPage", () => {
     expect(cardToggle).toBeChecked();
     expect(screen.getByText("African Elephant")).toHaveClass("line-through");
     expect(screen.getByText("1 of 1 pulled")).toBeInTheDocument();
+    // CSS transitions must not fight Framer Motion's transform writes.
+    expect(cardToggle).toHaveClass("transition-colors");
+    expect(cardToggle).not.toHaveClass("transition-all");
+    expect(screen.getByText("African Elephant")).toHaveClass(
+      "transition-opacity",
+    );
+    expect(screen.getByText("African Elephant")).not.toHaveClass(
+      "transition-all",
+    );
   });
 
   it("keeps generated card names readable with card number in a scan-friendly chip", async () => {

@@ -425,7 +425,7 @@ export default function IndexPage() {
                           : { opacity: 0, y: 10 }
                       }
                       animate={{ opacity: 1, y: 0 }}
-                      className={`overflow-hidden rounded-3xl border transition-all duration-200 ${
+                      className={`overflow-hidden rounded-3xl border transition-[border-color,background-color,box-shadow] duration-200 ${
                         expandedPackId === packItem.id
                           ? "border-[var(--md-sys-color-primary)] bg-[var(--md-sys-color-surface)] shadow-xs"
                           : "border-[var(--md-sys-color-outline-variant)] bg-transparent hover:border-[var(--md-sys-color-primary)]"
@@ -615,7 +615,12 @@ function PackCardRow({
         onClick={() => onToggle(cardKey)}
         whileHover={shouldReduceMotion ? undefined : { y: -2 }}
         whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-        className={`grid min-h-[88px] w-full grid-cols-[4rem_minmax(0,1fr)_4.5rem] items-stretch gap-3 rounded-3xl p-3 text-left ring-1 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)] ${
+        transition={
+          shouldReduceMotion
+            ? undefined
+            : { type: "spring", stiffness: 500, damping: 30 }
+        }
+        className={`grid min-h-[88px] w-full grid-cols-[4rem_minmax(0,1fr)_4.5rem] items-stretch gap-3 rounded-3xl p-3 text-left ring-1 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-sys-color-primary)] ${
           isCompleted
             ? "bg-[var(--md-sys-color-primary-container)]/35 ring-[var(--md-sys-color-primary)]/30"
             : "bg-[var(--md-sys-color-surface-container-lowest,#ffffff)] ring-[var(--md-sys-color-outline-variant)]"
@@ -654,7 +659,7 @@ function PackCardRow({
         </div>
         <div className="min-w-0 py-0.5">
           <p
-            className={`break-words text-title-medium leading-6 text-[var(--md-sys-color-on-surface)] transition-all ${
+            className={`break-words text-title-medium leading-6 text-[var(--md-sys-color-on-surface)] transition-opacity ${
               isCompleted ? "line-through opacity-60" : ""
             }`}
           >
