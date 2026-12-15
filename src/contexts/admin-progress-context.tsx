@@ -1,19 +1,39 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 interface AdminProgressContextValue {
   isBusy: boolean;
-  setBusy: (busy: boolean) => void;
+  report: (id: string, busy: boolean) => void;
 }
 
 const AdminProgressContext = createContext<AdminProgressContextValue>({
   isBusy: false,
-  setBusy: () => {},
+  report: () => {},
 });
 
 export function AdminProgressProvider({ children }: { children: ReactNode }) {
-  const [isBusy, setIsBusy] = useState(false);
-  const value = useMemo(() => ({ isBusy, setBusy: setIsBusy }), [isBusy]);
+  const [reporters, setReporters] = useState<Set<string>>(() => new Set());
+  const report = useCallback((id: string, busy: boolean) => {
+    setReporters((prev) => {
+      if (prev.has(id) === busy) return prev;
+      const next = new Set(prev);
+      if (busy) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const value = useMemo(
+    () => ({ isBusy: reporters.size > 0, report }),
+    [reporters, report],
+  );
   return (
     <AdminProgressContext.Provider value={value}>
       {children}
@@ -30,11 +50,10 @@ export function useAdminProgressState(): AdminProgressContextValue {
  * renders the bar; leaving the page clears it.
  */
 export function useAdminProgress(isBusy: boolean): void {
-  const { setBusy } = useContext(AdminProgressContext);
+  const { report } = useContext(AdminProgressContext);
+  const id = useId();
   useEffect(() => {
-    setBusy(isBusy);
-    return () => {
-      if (isBusy) setBusy(false);
-    };
-  }, [isBusy, setBusy]);
+    report(id, isBusy);
+    return () => report(id, false);
+  }, [id, isBusy, report]);
 }
