@@ -121,7 +121,7 @@ function DrawerContent({
             <div className="ml-6 my-1">
               {isLoading ? (
                 <LoadingSkeleton
-                  label="Loading categories"
+                  label="Loading category list"
                   panel={false}
                   bars={[
                     { className: "h-9 w-full rounded-2xl" },

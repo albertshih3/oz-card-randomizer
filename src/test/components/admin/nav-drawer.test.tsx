@@ -86,7 +86,7 @@ describe("NavDrawer category skeleton", () => {
     render(<NavDrawer isOpen={false} onClose={() => {}} />);
 
     expect(
-      screen.getByRole("status", { name: "Loading categories" }),
+      screen.getByRole("status", { name: "Loading category list" }),
     ).toBeInTheDocument();
 
     await act(async () =>
@@ -101,7 +101,7 @@ describe("NavDrawer category skeleton", () => {
     );
 
     expect(
-      screen.queryByRole("status", { name: "Loading categories" }),
+      screen.queryByRole("status", { name: "Loading category list" }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("African Savannah")).toBeInTheDocument();
   });
