@@ -1,8 +1,42 @@
 [
   {
+    "version": "3.5.0",
+    "date": "December 14, 2026",
+    "isCurrent": true,
+    "sections": [
+      {
+        "title": "What's New",
+        "type": "feat",
+        "items": [
+          "Added new page transitions to make moving between pages smoother.",
+          "Automatic dark mode(!). Also fixed a bug where sometimes a white flash would appear when opening the page.",
+          "Standardized loading screens so there aren't multiple loading indications."
+        ]
+      },
+      {
+        "title": "Improvements",
+        "type": "fix",
+        "items": [
+          "Updated card collection labels to meet WCAG standards (especially Children's Zoo, Boo at the Zoo, and California Trail).",
+          "You can pinch to zoom on your phone again.",
+          "Error messages are now human readable and not just error codes.",
+          "Enhanced usability for keyboard only users and screen readers."
+        ]
+      },
+      {
+        "title": "Security & Maintenance",
+        "type": "chore",
+        "items": [
+          "Updated dependencies to resolve security vulnerabilities.",
+          "The site loads a bit faster, especially the sign in page."
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.4.2",
     "date": "November 5, 2026",
-    "isCurrent": true,
+    "isCurrent": false,
     "sections": [
       {
         "title": "Pack Generation",

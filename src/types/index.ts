@@ -21,7 +21,7 @@ export type Collection = {
 
 export type CardsByCollection = { [collectionId: string]: Card[] };
 
-export type PackSlotKind = "base" | "wildcard" | "spoonbill";
+type PackSlotKind = "base" | "wildcard" | "spoonbill";
 
 /** One of the ten logical positions in a pack. An empty slot has no card. */
 export type PackSlot = {

@@ -33,9 +33,7 @@ export interface CollectionRead {
   malformed: number;
 }
 
-export async function readCollection(
-  collectionId: string,
-): Promise<CollectionRead> {
+async function readCollection(collectionId: string): Promise<CollectionRead> {
   const snapshot = await getDocs(collection(db, collectionId));
   const cards: Card[] = [];
   let malformed = 0;

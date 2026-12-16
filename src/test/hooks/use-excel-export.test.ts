@@ -48,4 +48,39 @@ describe("useExcelExport", () => {
     expect(event).not.toHaveBeenCalled();
     expect(result.current.isExporting).toBe(false);
   });
+
+  it("does nothing for an empty pack list", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = renderHook(() => useExcelExport());
+
+    await act(() => result.current.exportToExcel([]));
+
+    expect(warn).toHaveBeenCalled();
+    expect(writeFile).not.toHaveBeenCalled();
+    expect(event).not.toHaveBeenCalled();
+    expect(result.current.isExporting).toBe(false);
+    warn.mockRestore();
+  });
+
+  it("unlocks and records no download when xlsx cannot be loaded", async () => {
+    vi.resetModules();
+    vi.doMock("xlsx", () => ({
+      get utils(): never {
+        throw new Error("offline");
+      },
+    }));
+    const { useExcelExport: useFreshExcelExport } =
+      await import("@/hooks/use-excel-export");
+    const { result } = renderHook(() => useFreshExcelExport());
+
+    await act(async () => {
+      await expect(result.current.exportToExcel(packs)).rejects.toThrow(
+        "offline",
+      );
+    });
+
+    expect(event).not.toHaveBeenCalled();
+    expect(result.current.isExporting).toBe(false);
+    vi.doUnmock("xlsx");
+  });
 });

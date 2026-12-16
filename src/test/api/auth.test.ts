@@ -16,6 +16,13 @@ vi.mock("../../../api/_firebase-admin", () => ({
   createCustomToken: mockCreateCustomToken,
 }));
 
+const { mockRateLimit } = vi.hoisted(() => ({
+  mockRateLimit: vi.fn(async (_res: VercelResponse) => true),
+}));
+vi.mock("../../../api/_rate-limit", () => ({
+  enforceRateLimit: mockRateLimit,
+}));
+
 import {
   authorizedParties,
   isApproved,
@@ -33,9 +40,16 @@ function makeReq(token?: string, method = "POST"): VercelRequest {
 }
 
 function makeRes() {
-  const state: { status: number; body: unknown } = { status: 200, body: null };
+  const state: {
+    status: number;
+    body: unknown;
+    headers: Record<string, string>;
+  } = { status: 200, body: null, headers: {} };
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      state.headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       state.status = code;
       return res;
@@ -142,6 +156,22 @@ describe("requireApproved", () => {
       userId: "user_1",
     });
   });
+
+  it("rate limits each verified user id before the Clerk lookup", async () => {
+    mockVerifyToken.mockResolvedValueOnce({ sub: "user_x" });
+    const { res } = makeRes();
+    await requireApproved(makeReq("t"), res);
+    expect(mockRateLimit).toHaveBeenCalledWith(res, {
+      bucket: "require-approved",
+      key: "user_x",
+      limit: 60,
+      windowSeconds: 60,
+      whenUnavailable: "allow",
+    });
+    expect(mockRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
+      mockGetUser.mock.invocationCallOrder[0],
+    );
+  });
 });
 
 describe("POST /api/auth/firebase-token", () => {
@@ -176,6 +206,19 @@ describe("POST /api/auth/firebase-token", () => {
     );
   });
 
+  it("answers 429 without a Clerk lookup when the user is over the limit", async () => {
+    mockRateLimit.mockImplementationOnce(async (res: VercelResponse) => {
+      res.status(429).json({ error: "Too many requests. Try again later." });
+      return false;
+    });
+    const { res, state } = makeRes();
+    await tokenHandler(makeReq("t"), res);
+
+    expect(state.status).toBe(429);
+    expect(mockGetUser).not.toHaveBeenCalled();
+    expect(mockCreateCustomToken).not.toHaveBeenCalled();
+  });
+
   it("fails closed when the admin credential is unavailable", async () => {
     mockCreateCustomToken.mockImplementation(() => {
       throw new Error("no credential");
@@ -183,5 +226,39 @@ describe("POST /api/auth/firebase-token", () => {
     const { res, state } = makeRes();
     await tokenHandler(makeReq("t"), res);
     expect(state.status).toBe(503);
+  });
+
+  it("marks error and success responses no-store from the start", async () => {
+    const error = makeRes();
+    await tokenHandler(makeReq("t", "GET"), error.res);
+    expect(error.state.status).toBe(405);
+    expect(error.state.headers["Cache-Control"]).toBe("private, no-store");
+
+    const success = makeRes();
+    await tokenHandler(makeReq("t"), success.res);
+    expect(success.state.status).toBe(200);
+    expect(success.state.headers["Cache-Control"]).toBe("private, no-store");
+  });
+
+  it.each([
+    ["production", "production"],
+    ["preview", "preview"],
+    ["development", "development"],
+  ])("claims env %s as %s", async (vercelEnv, expected) => {
+    vi.stubEnv("VERCEL_ENV", vercelEnv);
+    const { res, state } = makeRes();
+    await tokenHandler(makeReq("t"), res);
+    expect(state.status).toBe(200);
+    const [, claims] = mockCreateCustomToken.mock.calls[0];
+    expect(claims.env).toBe(expected);
+  });
+
+  it("claims development when VERCEL_ENV is unset", async () => {
+    vi.stubEnv("VERCEL_ENV", undefined);
+    const { res, state } = makeRes();
+    await tokenHandler(makeReq("t"), res);
+    expect(state.status).toBe(200);
+    const [, claims] = mockCreateCustomToken.mock.calls[0];
+    expect(claims.env).toBe("development");
   });
 });

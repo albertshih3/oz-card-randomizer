@@ -7,12 +7,15 @@ import {
 } from "@/utils/categories";
 import type { Category } from "@/utils/categories";
 import { useAdminFiltersContext } from "@/contexts/admin-filters-context";
-import { LinearProgress } from "@/components/m3/linear-progress";
+import { M3Button } from "@/components/m3/button";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { CategoryEditSheet } from "@/components/admin/category-edit-sheet";
 import { Switch } from "@heroui/switch";
 import { Plus, Pencil, Tag } from "lucide-react";
 import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 
 export default function AdminCategoriesPage() {
   const { getToken } = useAuth();
@@ -20,6 +23,7 @@ export default function AdminCategoriesPage() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [isPending, setIsPending] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [togglingIds, setTogglingIds] = useState<Set<string>>(new Set());
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
@@ -34,10 +38,10 @@ export default function AdminCategoriesPage() {
       clearCategoriesCache();
       const data = await getCategories();
       setCategories(data);
+      setHasLoaded(true);
     } catch (err) {
-      setLoadError(
-        err instanceof Error ? err.message : "Failed to load categories",
-      );
+      reportError(err, "load categories");
+      setLoadError("There was a problem loading categories. Please try again.");
     } finally {
       setIsPending(false);
     }
@@ -46,6 +50,9 @@ export default function AdminCategoriesPage() {
   useEffect(() => {
     fetchCategories();
   }, [fetchCategories]);
+
+  const showSkeleton = !hasLoaded && !loadError;
+  useAdminProgress((isPending && hasLoaded) || togglingIds.size > 0);
 
   // One write per category at a time, so a late failure cannot undo a later one.
   const handleToggleWildcard = async (cat: Category) => {
@@ -65,7 +72,7 @@ export default function AdminCategoriesPage() {
       });
       bumpCategoryRefreshKey();
     } catch (err) {
-      console.error(err);
+      reportError(err, "toggle wildcard eligibility");
       setCategories((prev) =>
         prev.map((c) =>
           c.id === cat.id
@@ -102,33 +109,46 @@ export default function AdminCategoriesPage() {
 
   return (
     <div>
-      <LinearProgress visible={isPending} className="mb-3" />
-
       <div
-        className="flex items-center justify-between mb-3"
+        className="flex items-center justify-between mb-4"
         style={{ minHeight: "2rem" }}
       >
-        <p
-          className="text-label-medium uppercase tracking-widest"
-          style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+        <h1
+          className="text-headline-large"
+          style={{ color: "var(--md-sys-color-on-surface)" }}
         >
           Categories
-          {!isPending && categories.length > 0 && ` · ${categories.length}`}
-        </p>
-        <button
-          onClick={openCreateSheet}
-          className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
-          style={{
-            background: "var(--md-sys-color-primary-container)",
-            color: "var(--md-sys-color-on-primary-container)",
-          }}
-        >
-          <Plus size={15} />
-          Add Category
-        </button>
+          {!isPending && categories.length > 0 && (
+            <span
+              className="text-title-medium ml-2"
+              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+            >
+              · {categories.length}
+            </span>
+          )}
+        </h1>
+        <div className="hidden lg:block">
+          <M3Button
+            variant="tonal"
+            color="primary"
+            onPress={openCreateSheet}
+            className="min-h-11"
+            startContent={<Plus size={15} />}
+          >
+            Add Category
+          </M3Button>
+        </div>
       </div>
 
-      {loadError && !isPending && (
+      {showSkeleton && (
+        <LoadingSkeleton
+          label="Loading categories"
+          rows={4}
+          rowClassName="h-16 w-full rounded-2xl"
+        />
+      )}
+
+      {!showSkeleton && loadError && !isPending && (
         <div
           className="rounded-2xl p-4 flex items-center justify-between"
           style={{
@@ -146,7 +166,7 @@ export default function AdminCategoriesPage() {
         </div>
       )}
 
-      {!loadError && !isPending && categories.length === 0 && (
+      {!showSkeleton && !loadError && !isPending && categories.length === 0 && (
         <p
           className="text-body-medium py-6 text-center"
           style={{ color: "var(--md-sys-color-on-surface-variant)" }}
@@ -155,7 +175,7 @@ export default function AdminCategoriesPage() {
         </p>
       )}
 
-      {categories.length > 0 && (
+      {!showSkeleton && categories.length > 0 && (
         <div
           data-tutorial-id="categories-table"
           className="rounded-3xl border overflow-hidden"
@@ -252,7 +272,7 @@ export default function AdminCategoriesPage() {
                 <button
                   onClick={() => openEditSheet(cat)}
                   aria-label={`Edit ${cat.displayName}`}
-                  className="p-2 rounded-xl transition-opacity hover:opacity-70"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 transition-opacity hover:opacity-70"
                   style={{ color: "var(--md-sys-color-primary)" }}
                 >
                   <Pencil size={16} />

@@ -6,9 +6,9 @@ Instruction manual for AI agents working in this repository. Read this file at t
 
 ## Current Context
 
-**As of 2026-03-24**: OAK-58/59/81/82 and post-review hardening are complete on the `development` branch. The Vercel serverless API layer (`api/_auth.ts`, `api/users/list.ts`, `api/users/invite.ts`) proxies Clerk user management endpoints. The `/admin/users` route now shows a full users management page with a user list table, invite modal/bottom sheet, and a custom `AccountPanel` (replaces the Clerk `<UserProfile />` iframe). Post-review hardening tightened the API layer (Allow headers, email regex, `APP_URL` env var priority, runtime shape validation in `listUsers`) and the frontend (`extractClerkError` helper in `account-panel.tsx`, `[user?.id]` effect dependency, initials fallback avatar, null `getToken()` handling, `tsconfig.api.json` updated to Node16 module resolution). Test count is **128, all passing**.
+**As of 2026-12-14**: The December 2026 maintenance pass refreshed dependencies, completed the M3 UI system (M3Button, named type utilities, tokens, dark mode), and hardened the app. The admin area has Cards, Categories, Users and Analytics routes behind Clerk approval (`publicMetadata.approved`), with Firebase custom-token sessions and Firestore rules. Sign-in uses `@clerk/react` 6 with `@clerk/react/legacy` for the custom flows. Shared error handling lives in `src/lib/errors.ts` (`extractClerkError` for user-facing Clerk messages and `reportError` for console + GA4 exception reporting). The test suite has 350+ unit tests across 40+ files, plus Playwright e2e tests against stubbed services and Firestore rules tests in the emulator.
 
-**Active branch**: `development` (PR to `main` pending)
+**Active branch**: `development`
 
 ---
 
@@ -44,8 +44,8 @@ Using a boolean state flag (`exportTrigger`) toggled to `true` and watched by a 
 
 ### File Naming
 
-- Components: PascalCase (`EditCard.tsx`)
-- Utilities and hooks: kebab-case (`use-analytics.ts`, `categories.ts`)
+- Components: kebab-case (`card-edit-sheet.tsx`, `collection-badge.tsx`)
+- Utilities and hooks: kebab-case (`use-admin-filters.ts`, `categories.ts`)
 - Types: kebab-case (`changelog.ts`)
 - Pages: kebab-case (`index.tsx`)
 
@@ -65,9 +65,10 @@ Using a boolean state flag (`exportTrigger`) toggled to `true` and watched by a 
 
 ### Styling
 
-- Tailwind CSS utility-first; do not write raw CSS
-- HeroUI components for complex UI patterns (modals, tables, inputs, buttons)
-- Dark mode handled by HeroUI theme system
+- Material Design 3 tokens (`--md-sys-color-*`, M3 type utilities and motion) with Tailwind CSS utility-first; do not write raw CSS
+- HeroUI v2 only for complex primitives (modal, table, input, select, switch); `M3Button` for text and labelled action buttons
+- Dark mode toggled through the `useTheme` context (`.dark`/`.light` class on the document root), with no flash on load
+- No raw Tailwind type classes (`text-xs`, `text-sm`, `font-semibold`) in admin or sign-in UI; use named M3 type utilities
 
 ### Import Order
 
@@ -85,7 +86,7 @@ Using a boolean state flag (`exportTrigger`) toggled to `true` and watched by a 
 - `npm run dev:full` — `vercel dev`; runs Vite + serverless functions together. **Requires `vercel env pull .env.local` first** (see CLAUDE.md "Local Full-Stack Development").
 - `npm run build` — typecheck everything, then Vite build (also what Vercel runs)
 - `npm run lint` — ESLint, no changes written; `npm run lint:fix` applies fixes
-- `npm run typecheck` — app, API, and test TypeScript projects
+- `npm run typecheck` — app, API, test, and root config TypeScript projects
 - `npm run verify` — lint, typecheck, unit tests, and production build
 - `npm run test:e2e` — Playwright against real routing with stubbed services
 - `npm run test:rules` — Firestore rules in the emulator (needs Java)
@@ -99,33 +100,57 @@ Using a boolean state flag (`exportTrigger`) toggled to `true` and watched by a 
 
 ```
 api/
-  _auth.ts                      — Shared auth helper: requireAuth() + clerkClient (Node-only; never import in src/)
+  _auth.ts                      — Shared auth helper: requireAuth()/requireApproved() + clerkClient (Node-only; never import in src/)
+  _firebase-admin.ts            — Firebase Admin app from base64 service-account env
+  _http.ts                      — JSON body parsing, size guard, email validation
+  _rate-limit.ts                — Firestore-backed rate limiter (fail closed/open per route)
+  analytics/summary.ts          — GET /api/analytics/summary — GA4 Data API proxy
+  auth/firebase-token.ts        — POST /api/auth/firebase-token — mints Firebase custom token with approval claims
+  categories/delete.ts          — POST /api/categories/delete — server-only empty category deletion
+  feedback.ts                   — POST /api/feedback — rate-limited Resend email
   users/list.ts                 — GET /api/users/list — sanitized Clerk user list
   users/invite.ts               — POST /api/users/invite — Clerk invitation creation
 
+e2e/                            — Playwright specs with stubbed Clerk, Firebase and analytics
+rules-tests/                    — Firestore rules emulator tests
+
 src/
+  App.tsx                       — Routes; heavy pages lazy-loaded
   pages/index.tsx               — Main page: UI orchestration; consumes useBoosterPackGeneration + useExcelExport
-  pages/sign-in.tsx             — Custom sign-in page with inline forgot-password flow (Clerk v5)
+  pages/about.tsx               — Usage instructions
+  pages/changelog.tsx           — Version history
+  pages/sign-in.tsx             — Custom sign-in page with email-code and forgot-password flows (@clerk/react/legacy)
   pages/admin/index.tsx         — Admin cards page: renders <CardPanel />
-  pages/admin/users.tsx         — Admin users page: user list, invite modal, AccountPanel; persistent loadError state
+  pages/admin/categories.tsx    — Admin category management
+  pages/admin/users.tsx         — Admin users page: user list, invite modal, AccountPanel
+  pages/admin/analytics.tsx     — Admin analytics dashboard (native SVG chart)
   layouts/admin.tsx             — AdminLayout: auth-gated shell for /admin/*; wraps AdminFiltersProvider
-  components/admin/             — TopAppBar, NavDrawer, CardPanel, CardEditSheet, AccountPanel
-  components/m3/                — M3Spinner, LinearProgress, BottomSheet, M3Snackbar
+  layouts/default.tsx           — DefaultLayout: public page shell
+  components/admin/             — NavDrawer, CardPanel, CardEditSheet, CategoryEditSheet, AccountPanel, tutorial/
+  components/m3/                — M3Button, M3Spinner, LinearProgress, ModalSurface, BottomSheet, M3Snackbar
   components/navbar.tsx         — Public navbar with Clerk-gated Admin link
+  components/feedback-dialog.tsx — Feedback form
   components/error-boundary.tsx — Catches render + lazy-load errors
   contexts/admin-filters-context.tsx — AdminFiltersProvider + useAdminFiltersContext()
-  hooks/use-booster-pack-generation.ts — All pack generation logic
+  contexts/tutorial-context.tsx — First-run admin tour state
+  hooks/use-booster-pack-generation.ts — All pack generation state logic
   hooks/use-excel-export.ts     — Excel export (dynamic xlsx import)
   hooks/use-admin-filters.ts    — localStorage-backed admin filter state
   hooks/use-media-query.ts      — SSR-safe media query hook (shared)
   hooks/use-theme.tsx           — Theme context provider
+  utils/cards.ts                — Card catalog reads through parseCard
+  utils/pack-generation.ts      — Pure pack drawing + slot helpers
   utils/categories.ts           — Category fetch/cache + CRUD mutations
-  utils/admin-api.ts            — Browser fetch client for /api/users/*; exports AdminUser, listUsers, inviteUser
-  utils/validation.ts           — Form validation for card + category forms
-  constants/collections.ts      — Collection IDs, display names, colors, BASE_COLLECTION_IDS
+  utils/admin-api.ts            — Browser fetch client for /api/users/* and /api/analytics/*
+  utils/validation.ts           — Form validation and normalizeCategoryId
+  constants/collections.ts      — Collection IDs, display names, badge colors, BASE_COLLECTION_IDS, REQUIRED_COLLECTION_IDS
   constants/generation.ts       — Pack generation tuning constants
-  lib/firebase.ts               — Firebase init
+  lib/errors.ts                 — extractClerkError + reportError (console + GA4 exception)
+  lib/firebase.ts               — Firebase client init
+  lib/firebase-auth.ts          — Firebase session sync helper
   lib/gtag.ts                   — Google Analytics helpers
+  lib/safe-storage.ts           — Guarded localStorage/sessionStorage access
+  lib/motion.ts                 — Framer Motion variants
   types/                        — Shared TypeScript interfaces
   data/changelog.json           — In-app version changelog
   styles/globals.css            — M3 CSS custom properties + keyframes
@@ -139,5 +164,5 @@ src/
 
 ## Known Warnings (Pre-existing, Non-blocking)
 
-- 11 ESLint warnings in `src/lib/gtag.ts` — Google Analytics SDK typing limitations, intentionally left in place
-- Main bundle ~1.3MB — xlsx is deferred (OAK-8); admin pages are lazy-loaded (OAK-13); further splitting is a future consideration
+- ESLint reports 0 warnings.
+- The main entry chunk is roughly 1.5 MB minified (about 430 kB gzip) because it carries the Firebase/Firestore client for the public catalog; `xlsx` is deferred via dynamic import and every admin/auxiliary route is lazy-loaded, so Vite still prints its >500 kB chunk advisory.

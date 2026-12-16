@@ -42,13 +42,18 @@ interface MockRes {
   res: VercelResponse;
   getStatusCode: () => number;
   getBody: () => unknown;
+  getHeaders: () => Record<string, string>;
 }
 
 function makeRes(): MockRes {
   let statusCode = 200;
   let body: unknown = null;
+  const headers: Record<string, string> = {};
   const res = {
-    setHeader: vi.fn(() => res),
+    setHeader: vi.fn((name: string, value: string) => {
+      headers[name] = value;
+      return res;
+    }),
     status: vi.fn((code: number) => {
       statusCode = code;
       return res;
@@ -63,6 +68,7 @@ function makeRes(): MockRes {
     res,
     getStatusCode: () => statusCode,
     getBody: () => body,
+    getHeaders: () => headers,
   };
 }
 
@@ -82,6 +88,17 @@ describe("api/users handlers", () => {
     const mock = makeRes();
     await listHandler(makeReq({ headers: {} }), mock.res);
     expect(mock.getStatusCode()).toBe(401);
+  });
+
+  it("sets no-store before auth so error responses are not cached", async () => {
+    const methodMock = makeRes();
+    await listHandler(makeReq({ method: "POST" }), methodMock.res);
+    expect(methodMock.getHeaders()["Cache-Control"]).toBe("private, no-store");
+
+    const authMock = makeRes();
+    await listHandler(makeReq({ headers: {} }), authMock.res);
+    expect(authMock.getStatusCode()).toBe(401);
+    expect(authMock.getHeaders()["Cache-Control"]).toBe("private, no-store");
   });
 
   it("returns 401 when verifyToken throws", async () => {
@@ -173,6 +190,150 @@ describe("api/users handlers", () => {
     );
     expect(mock.getStatusCode()).toBe(200);
     expect(mock.getBody()).toEqual({ success: true });
+  });
+
+  it("marks error and success responses no-store from the start on invite", async () => {
+    const error = makeRes();
+    await inviteHandler(makeReq({ method: "GET" }), error.res);
+    expect(error.getStatusCode()).toBe(405);
+    expect(error.getHeaders()["Cache-Control"]).toBe("private, no-store");
+
+    mockVerifyToken.mockResolvedValueOnce({ sub: "user_123" });
+    mockCreateInvitation.mockResolvedValueOnce({});
+    const success = makeRes();
+    await inviteHandler(
+      makeReq({
+        method: "POST",
+        headers: {
+          authorization: "Bearer tok",
+          "content-type": "application/json",
+        },
+        body: { email: "new@zoo.org" },
+      }),
+      success.res,
+    );
+    expect(success.getStatusCode()).toBe(200);
+    expect(success.getHeaders()["Cache-Control"]).toBe("private, no-store");
+  });
+
+  describe("POST /api/users/invite hardening", () => {
+    const auth = {
+      authorization: "Bearer tok",
+      "content-type": "application/json",
+    };
+
+    beforeEach(() => {
+      mockVerifyToken.mockResolvedValue({ sub: "user_123" });
+    });
+
+    it("returns a generic error instead of Clerk's message", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockCreateInvitation.mockRejectedValueOnce({
+        errors: [
+          {
+            code: "internal_error",
+            message: "Identifier new@zoo.org already exists.",
+          },
+        ],
+      });
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: "new@zoo.org" },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(500);
+      expect(mock.getBody()).toEqual({
+        error: "Failed to send invitation. Please try again.",
+      });
+      expect(spy).toHaveBeenCalledWith(
+        "[POST /api/users/invite] invitation failed",
+        { inviter: "user_123", invitee: "new@zoo.org" },
+        expect.objectContaining({ errors: expect.any(Array) }),
+      );
+      spy.mockRestore();
+    });
+
+    it("logs an invitee containing %s verbatim without using it as a format string", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockCreateInvitation.mockRejectedValueOnce({
+        errors: [{ code: "internal_error", message: "failed" }],
+      });
+      const invitee = "user%s@example.com";
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: invitee },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(500);
+      expect(spy.mock.calls[0][0]).toBe(
+        "[POST /api/users/invite] invitation failed",
+      );
+      expect(spy.mock.calls[0][0]).not.toContain("%s");
+      expect(spy.mock.calls[0][1]).toEqual({
+        inviter: "user_123",
+        invitee,
+      });
+      spy.mockRestore();
+    });
+
+    it("maps a duplicate invitation to a specific friendly message", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockCreateInvitation.mockRejectedValueOnce({
+        errors: [
+          {
+            code: "duplicate_record",
+            message: "Identifier new@zoo.org already has a pending invitation.",
+          },
+        ],
+      });
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: "new@zoo.org" },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(409);
+      expect(mock.getBody()).toEqual({
+        error: "This email already has a pending invitation",
+      });
+      expect(JSON.stringify(mock.getBody())).not.toContain("Identifier");
+      spy.mockRestore();
+    });
+
+    it("sets an expiry on the invitation", async () => {
+      mockCreateInvitation.mockResolvedValueOnce({});
+      const mock = makeRes();
+      await inviteHandler(
+        makeReq({
+          method: "POST",
+          headers: auth,
+          body: { email: "new@zoo.org" },
+        }),
+        mock.res,
+      );
+
+      expect(mock.getStatusCode()).toBe(200);
+      expect(mockCreateInvitation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          emailAddress: "new@zoo.org",
+          expiresInDays: 14,
+        }),
+      );
+    });
   });
 
   describe("GET /api/users/list completeness", () => {

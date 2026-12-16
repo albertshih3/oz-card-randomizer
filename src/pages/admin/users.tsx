@@ -3,8 +3,9 @@ import { useAuth } from "@clerk/react";
 import { M3Button } from "@/components/m3/button";
 import { Input } from "@heroui/input";
 import { Modal, ModalContent, ModalHeader, ModalBody } from "@heroui/modal";
-import { LinearProgress } from "@/components/m3/linear-progress";
+import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { M3Snackbar } from "@/components/m3/snackbar";
+import { useAdminProgress } from "@/contexts/admin-progress-context";
 import { BottomSheet } from "@/components/m3/bottom-sheet";
 import { M3Spinner } from "@/components/m3/spinner";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -13,6 +14,7 @@ import type { AdminUser } from "@/utils/admin-api";
 import { AccountPanel } from "@/components/admin/account-panel";
 import { UserPlus, X, Send } from "lucide-react";
 import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 
 function UserAvatar({ user }: { user: AdminUser }) {
   const initials =
@@ -84,6 +86,7 @@ export default function AdminUsersPage() {
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
@@ -102,8 +105,10 @@ export default function AdminUsersPage() {
         return;
       }
       setUsers(await listUsers(token));
+      setHasLoaded(true);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load users");
+      reportError(err, "load users");
+      setLoadError("There was a problem loading users. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -112,6 +117,9 @@ export default function AdminUsersPage() {
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  const showSkeleton = !hasLoaded && !loadError;
+  useAdminProgress(isLoading && hasLoaded);
 
   useEffect(() => {
     if (!inviteOpen) {
@@ -140,8 +148,12 @@ export default function AdminUsersPage() {
       setSnackbarMessage(`Invite sent to ${trimmed}`);
       fetchUsers();
     } catch (err) {
+      reportError(err, "invite user");
       setInviteError(
-        err instanceof Error ? err.message : "Failed to send invitation",
+        err instanceof Error &&
+          err.message === "This email already has a pending invitation"
+          ? err.message
+          : "The invitation could not be sent. Please try again.",
       );
     } finally {
       setIsSending(false);
@@ -149,205 +161,224 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-8 items-start">
-      {/* My Account */}
-      <section>
-        <div className="flex items-center mb-3" style={{ minHeight: "2rem" }}>
-          <p
-            className="text-label-medium uppercase tracking-widest"
-            style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-          >
-            My Account
-          </p>
-        </div>
-        <AccountPanel />
-      </section>
-
-      {/* Team */}
-      <section>
-        <div
-          className="flex items-center justify-between mb-3"
-          style={{ minHeight: "2rem" }}
-        >
-          <p
-            className="text-label-medium uppercase tracking-widest"
-            style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-          >
-            Team{!isLoading && users.length > 0 && ` · ${users.length}`}
-          </p>
-          <button
-            onClick={() => setInviteOpen(true)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-2xl text-label-large transition-opacity hover:opacity-80"
-            style={{
-              background: "var(--md-sys-color-primary-container)",
-              color: "var(--md-sys-color-on-primary-container)",
-            }}
-          >
-            <UserPlus size={15} />
-            Invite
-          </button>
-        </div>
-
-        <LinearProgress visible={isLoading} className="mb-2" />
-
-        {loadError && !isLoading && (
-          <div
-            className="rounded-2xl p-4 flex items-center justify-between"
-            style={{
-              background: "var(--md-sys-color-error-container)",
-              color: "var(--md-sys-color-on-error-container)",
-            }}
-          >
-            <p className="text-body-medium">{loadError}</p>
-            <button
-              onClick={fetchUsers}
-              className="text-label-large hover:opacity-80 transition-opacity ml-4"
+    <div>
+      <h1
+        className="text-headline-large mb-6"
+        style={{ color: "var(--md-sys-color-on-surface)" }}
+      >
+        Users
+      </h1>
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-8 items-start">
+        {/* My Account */}
+        <section>
+          <div className="flex items-center mb-3" style={{ minHeight: "2rem" }}>
+            <p
+              className="text-label-medium uppercase tracking-widest"
+              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
             >
-              Retry
-            </button>
+              My Account
+            </p>
           </div>
-        )}
+          <AccountPanel />
+        </section>
 
-        {!loadError && !isLoading && users.length === 0 && (
-          <p
-            className="text-body-medium py-6 text-center"
-            style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-          >
-            No team members yet.
-          </p>
-        )}
-
-        {users.length > 0 && (
+        {/* Team */}
+        <section>
           <div
-            data-tutorial-id="users-table"
-            className="rounded-3xl border overflow-hidden"
-            style={{
-              background: "var(--md-sys-color-surface)",
-              borderColor: "var(--md-sys-color-outline-variant)",
-            }}
+            className="flex items-center justify-between mb-3"
+            style={{ minHeight: "2rem" }}
           >
-            {users.map((user, i) => (
-              <div
-                key={user.id}
-                className="flex items-center gap-4 px-5 py-4"
-                style={
-                  i < users.length - 1
-                    ? {
-                        borderBottom:
-                          "1px solid var(--md-sys-color-outline-variant)",
-                      }
-                    : undefined
-                }
+            <p
+              className="text-label-medium uppercase tracking-widest"
+              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+            >
+              Team{!isLoading && users.length > 0 && ` · ${users.length}`}
+            </p>
+            <M3Button
+              variant="tonal"
+              color="primary"
+              onPress={() => setInviteOpen(true)}
+              className="min-h-11"
+              startContent={<UserPlus size={15} />}
+            >
+              Invite
+            </M3Button>
+          </div>
+
+          {showSkeleton && (
+            <LoadingSkeleton
+              label="Loading team members"
+              rows={3}
+              rowClassName="h-16 w-full rounded-2xl"
+            />
+          )}
+
+          {loadError && !isLoading && (
+            <div
+              className="rounded-2xl p-4 flex items-center justify-between"
+              style={{
+                background: "var(--md-sys-color-error-container)",
+                color: "var(--md-sys-color-on-error-container)",
+              }}
+            >
+              <p className="text-body-medium">{loadError}</p>
+              <M3Button
+                variant="text"
+                color="primary"
+                onPress={fetchUsers}
+                className="ml-4 min-h-11"
               >
-                <UserAvatar user={user} />
-                <div className="flex-1 min-w-0">
-                  <p
-                    className="text-label-large truncate"
-                    style={{ color: "var(--md-sys-color-on-surface)" }}
-                  >
-                    {[user.firstName, user.lastName]
-                      .filter(Boolean)
-                      .join(" ") || "—"}
-                  </p>
-                  <p
-                    className="text-body-medium truncate"
-                    style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-                  >
-                    {user.email}
-                  </p>
-                </div>
-                <span
-                  className="text-label-medium px-2.5 py-0.5 rounded-full shrink-0"
+                Retry
+              </M3Button>
+            </div>
+          )}
+
+          {!showSkeleton && !loadError && !isLoading && users.length === 0 && (
+            <p
+              className="text-body-medium py-6 text-center"
+              style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+            >
+              No team members yet.
+            </p>
+          )}
+
+          {!showSkeleton && users.length > 0 && (
+            <div
+              data-tutorial-id="users-table"
+              className="rounded-3xl border overflow-hidden"
+              style={{
+                background: "var(--md-sys-color-surface)",
+                borderColor: "var(--md-sys-color-outline-variant)",
+              }}
+            >
+              {users.map((user, i) => (
+                <div
+                  key={user.id}
+                  className="flex items-center gap-4 px-5 py-4"
                   style={
-                    user.lastSignInAt
+                    i < users.length - 1
                       ? {
-                          background: "var(--md-sys-color-primary-container)",
-                          color: "var(--md-sys-color-on-primary-container)",
+                          borderBottom:
+                            "1px solid var(--md-sys-color-outline-variant)",
                         }
-                      : {
-                          background: "var(--md-sys-color-surface-variant)",
-                          color: "var(--md-sys-color-on-surface-variant)",
-                        }
+                      : undefined
                   }
                 >
-                  {user.lastSignInAt ? "Active" : "Invited"}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Invite sheet / modal */}
-      {isMobile ? (
-        <BottomSheet isOpen={inviteOpen} onClose={() => setInviteOpen(false)}>
-          <div className="px-2 pb-6">
-            <h2
-              className="text-title-large px-4 pt-2 pb-2"
-              style={{ color: "var(--md-sys-color-on-surface)" }}
-            >
-              Invite User
-            </h2>
-            <InviteForm
-              email={inviteEmail}
-              error={inviteError}
-              isSending={isSending}
-              onEmailChange={(v) => {
-                setInviteEmail(v);
-                setInviteError(null);
-              }}
-              onSend={handleInvite}
-              onClose={() => setInviteOpen(false)}
-            />
-          </div>
-        </BottomSheet>
-      ) : (
-        <Modal
-          isOpen={inviteOpen}
-          onClose={() => setInviteOpen(false)}
-          size="md"
-          hideCloseButton
-          classNames={{ base: "rounded-3xl", header: "border-b-0 pb-0" }}
-        >
-          <ModalContent>
-            {() => (
-              <>
-                <ModalHeader className="flex items-center justify-between">
-                  <span style={{ color: "var(--md-sys-color-on-surface)" }}>
-                    Invite User
-                  </span>
-                  <button
-                    onClick={() => setInviteOpen(false)}
-                    aria-label="Close"
-                    className="p-1 rounded-full"
-                    style={{ color: "var(--md-sys-color-on-surface-variant)" }}
+                  <UserAvatar user={user} />
+                  <div className="flex-1 min-w-0">
+                    <p
+                      className="text-label-large truncate"
+                      style={{ color: "var(--md-sys-color-on-surface)" }}
+                    >
+                      {[user.firstName, user.lastName]
+                        .filter(Boolean)
+                        .join(" ") || "—"}
+                    </p>
+                    <p
+                      className="text-body-medium truncate"
+                      style={{
+                        color: "var(--md-sys-color-on-surface-variant)",
+                      }}
+                    >
+                      {user.email}
+                    </p>
+                  </div>
+                  <span
+                    className="text-label-medium px-2.5 py-0.5 rounded-full shrink-0"
+                    style={
+                      user.lastSignInAt
+                        ? {
+                            background: "var(--md-sys-color-primary-container)",
+                            color: "var(--md-sys-color-on-primary-container)",
+                          }
+                        : {
+                            background: "var(--md-sys-color-surface-variant)",
+                            color: "var(--md-sys-color-on-surface-variant)",
+                          }
+                    }
                   >
-                    <X size={20} />
-                  </button>
-                </ModalHeader>
-                <ModalBody>
-                  <InviteForm
-                    email={inviteEmail}
-                    error={inviteError}
-                    isSending={isSending}
-                    onEmailChange={(v) => {
-                      setInviteEmail(v);
-                      setInviteError(null);
-                    }}
-                    onSend={handleInvite}
-                    onClose={() => setInviteOpen(false)}
-                  />
-                </ModalBody>
-              </>
-            )}
-          </ModalContent>
-        </Modal>
-      )}
+                    {user.lastSignInAt ? "Active" : "Invited"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
-      <M3Snackbar
-        message={snackbarMessage}
-        onDismiss={() => setSnackbarMessage(null)}
-      />
+        {/* Invite sheet / modal */}
+        {isMobile ? (
+          <BottomSheet isOpen={inviteOpen} onClose={() => setInviteOpen(false)}>
+            <div className="px-2 pb-6">
+              <h2
+                className="text-title-large px-4 pt-2 pb-2"
+                style={{ color: "var(--md-sys-color-on-surface)" }}
+              >
+                Invite User
+              </h2>
+              <InviteForm
+                email={inviteEmail}
+                error={inviteError}
+                isSending={isSending}
+                onEmailChange={(v) => {
+                  setInviteEmail(v);
+                  setInviteError(null);
+                }}
+                onSend={handleInvite}
+                onClose={() => setInviteOpen(false)}
+              />
+            </div>
+          </BottomSheet>
+        ) : (
+          <Modal
+            isOpen={inviteOpen}
+            onClose={() => setInviteOpen(false)}
+            size="md"
+            hideCloseButton
+            classNames={{ base: "rounded-3xl", header: "border-b-0 pb-0" }}
+          >
+            <ModalContent>
+              {() => (
+                <>
+                  <ModalHeader className="flex items-center justify-between">
+                    <span style={{ color: "var(--md-sys-color-on-surface)" }}>
+                      Invite User
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setInviteOpen(false)}
+                      aria-label="Close"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-1"
+                      style={{
+                        color: "var(--md-sys-color-on-surface-variant)",
+                      }}
+                    >
+                      <X size={20} />
+                    </button>
+                  </ModalHeader>
+                  <ModalBody>
+                    <InviteForm
+                      email={inviteEmail}
+                      error={inviteError}
+                      isSending={isSending}
+                      onEmailChange={(v) => {
+                        setInviteEmail(v);
+                        setInviteError(null);
+                      }}
+                      onSend={handleInvite}
+                      onClose={() => setInviteOpen(false)}
+                    />
+                  </ModalBody>
+                </>
+              )}
+            </ModalContent>
+          </Modal>
+        )}
+
+        <M3Snackbar
+          message={snackbarMessage}
+          onDismiss={() => setSnackbarMessage(null)}
+        />
+      </div>
     </div>
   );
 }

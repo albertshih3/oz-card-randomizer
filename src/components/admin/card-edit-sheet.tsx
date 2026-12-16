@@ -16,6 +16,7 @@ import { useAuth } from "@clerk/react";
 import { db } from "@/lib/firebase";
 import { ensureFirebaseAuth } from "@/lib/firebase-auth";
 import { event } from "@/lib/gtag";
+import { reportError } from "@/lib/errors";
 import { validateCardForm, CardFormErrors } from "@/utils/validation";
 import { BottomSheet } from "@/components/m3/bottom-sheet";
 import { M3Spinner } from "@/components/m3/spinner";
@@ -124,9 +125,7 @@ function FormContent({
             background: "var(--md-sys-color-error-container, #ffdad6)",
           }}
         >
-          <p className="text-label-large font-medium">
-            Delete this card permanently?
-          </p>
+          <p className="text-label-large">Delete this card permanently?</p>
           <div className="flex gap-2">
             <M3Button
               size="sm"
@@ -259,7 +258,7 @@ export function CardEditSheet({
       onSaved();
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, "save card");
       onError("Failed to save card.");
     } finally {
       setIsSaving(false);
@@ -276,7 +275,7 @@ export function CardEditSheet({
       onSaved();
       onClose();
     } catch (err) {
-      console.error(err);
+      reportError(err, "delete card");
       onError("Failed to delete card.");
     } finally {
       setIsSaving(false);
